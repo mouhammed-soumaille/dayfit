@@ -15,11 +15,12 @@ The full write-up is in the final report, `report/final_report.pdf`.
   Against the shop's 3,278 items alone it gets 51%, against 31% for a short typed search; only an idealised
   shopper who types every attribute in the shop's own words ties it (49%).
 - **Photo quality matters more than the model.** Sending the whole photo instead of marking the garment drops
-  this to 39%. Fine-tuning helps little on clean photos (+2 points, not significant on the test half) and a lot
-  on blurred ones (+6 to +21 points).
-- **On my own wardrobe** (83 garments, the final untouched test), the app as shipped puts the right kind of
-  garment in the top 5 for 98.5% of photos. The exact article type is harder: on the evaluation catalogue the
-  fine-tuned model gets it for 75% (trousers often come back as track pants).
+  this to 39%. Fine-tuning helps little on clean photos (+2 points, not significant on the test half) and more
+  on blurred ones (+6 to +21 points, but measured on all 981 photos, including the ones the model was chosen
+  on).
+- **On my own wardrobe** (83 garments, the final untouched test), the fine-tuned model puts the exact article
+  type in the top 5 for 75% of photos (trousers often come back as track pants). The right kind of garment,
+  which a menu gives for free, is in the app's top 5 for 98.5%.
 - **What doesn't work:** a learned re-ranker (+2 points, not significant) and the "not sure" message, which
   fired on 47% of my wardrobe photos without telling good results from bad ones.
 - The model was chosen before the test split was frozen, so one comparison is slightly optimistic; details
@@ -60,6 +61,12 @@ Two questions, two metrics:
 I report both, but lead with R@1, because group P@5 turned out to be nearly free for the alternatives: a
 typed category reaches 0.98 and a type menu 1.0 by construction (second table). So group P@5 cannot show
 that a photo adds anything; R@1 can.
+
+**Scoring note.** LookBench lists 633 of its gallery image files under several item IDs, and its official
+scoring keeps whichever copy sorts first, so finding the right picture can count as a miss. I merge identical
+files before ranking ("dedup"); this adds 6-7 points of R@1 for every model and does not change their order.
+On the 3,278 shop items and the test half, LookBench's own scoring gives 0.445 (fine-tuned) and 0.424
+(pretrained) against 0.511 and 0.489 merged. All numbers here use merged scoring.
 
 **Against the benchmark's official corpus of 61,553 images** (the 3,278 shop items + 58,275 distractors):
 
@@ -112,6 +119,11 @@ What these show:
   the wrong design, and the re-ranker mostly re-weighs the two models' similarities.
 - **A 19 times bigger corpus costs only about 2 points** (0.520 -> 0.501 on all 981 photos): the distractors
   rarely beat the true item.
+- **Against the LookBench paper's models.** On the same corpus the paper reports R@1 of 55.2% for pretrained
+  FashionSigLIP, 60.1% for its own open-source GR-Lite, 51.9% for SigLIP2-B/16 and 22.4% for CLIP-B/16. Its
+  rule is looser (the first result needs the right category and all annotated attributes, not the exact
+  item): the same pretrained FashionSigLIP scores 0.47 under my rule and 0.55 under the paper's. So the numbers
+  are not directly comparable, and I did not run GR-Lite under my rule.
 
 ### Where it fails
 
@@ -147,7 +159,10 @@ are not in it, so exact-item R@1 cannot be measured there. My own-photo test (D9
 as shipped.
 
 Bad photos (all 981 real crops, so including the dev photos and the photos the model was chosen on; fixed
-filters; * = outside the training augmentation; differences Holm-corrected over the 14 filters):
+filters; * = outside the training augmentation; differences Holm-corrected over the 14 filters). On the clean
+test half alone the fine-tuning gain is not significant (p = 0.07), so this table is the strongest case for
+fine-tuning but not a held-out one. Gaussian blur up to radius 3 was part of the training augmentation, so only
+the motion-blur gains and the radius-6 blur are on damage the model never saw:
 
 | Filter | Fine-tuned R@1 | Pretrained R@1 | Fine-tuned minus pretrained |
 |---|---|---|---|
@@ -164,19 +179,25 @@ filters; * = outside the training augmentation; differences Holm-corrected over 
 
 83 photos, one per garment I own (39 t-shirts, 9 sweaters, 2 hoodies, a shirt, 14 bottoms, 6 jackets/blazer,
 4 pairs of shoes, 7 accessories, a wallet), taken in one session with my phone, whole photo, no editing. The
-rules, the frozen model and my expected result (0.70-0.90) were written before any photo was taken; labelled by
-hand and checked before the single run.
+rules, the frozen model and my expected result (right kind of garment 0.70-0.90) were written before any photo
+was taken. Each photo was labelled by hand, and a script checked that every label was a valid type before the
+single run; it could not catch a wrong photo with a valid label (see below the table).
 
 | Result | Value [95% CI] | Photos |
 |---|---|---|
-| **The app as shipped** (54,178-item catalogue + group bonus): right kind of garment in the top 5 | **0.985** [0.968, 0.998] | 82 |
-| Fine-tuned model, evaluation catalogue: same article type in the top 5 | 0.745 [0.668, 0.822] | 65 |
+| **Fine-tuned model, evaluation catalogue: same article type in the top 5** | **0.745** [0.668, 0.822] | 65 |
 | Pretrained FashionSigLIP, same | 0.711 | 65 |
 | Colour histogram, same | 0.092 | 65 |
+| The app as shipped (54,178-item catalogue + group bonus): same article type in the top 5 (*) | 0.803 [0.714, 0.883] | 65 |
+| The app as shipped: right kind of garment in the top 5 | 0.985 [0.968, 0.998] | 82 |
+
+(*) Computed after the run from the saved results (`python -m evaluation.d9_app_type`), so descriptive only.
+All three jeans photos come back as trousers in the app. The right kind of garment is nearly free for a menu,
+so the article type is the informative result.
 
 One photo (a t-shirt label on something that is not a garment, taken by mistake) was noticed only after the run.
 The rules say nothing is dropped after seeing results, so the table keeps it; without it the two primary numbers
-are 0.990 and 0.756.
+are 0.756 (article type; 0.816 for the app) and 0.990 (right kind of garment).
 
 ![D9: the app's right-kind-of-garment score per group, and the fine-tuned model's article-type score per type](report/figures/fig17_d9.png)
 
@@ -295,9 +316,10 @@ returns JSON with the `results` (rank, item, score, type and colour badges, colo
 `shortlist_size`, `latency_ms` and a `note` on the limitations.
 
 **Response time.** Budget: at most 500 ms of server time per search on a 4-core CPU (about 1 s is the limit
-for an answer to feel immediate, and the phone upload and page take roughly the other half). Measured: 266 ms
-median in Docker on 4 vCPUs; on the Mac's CPU with 4 threads 129 ms for the 54k-item app
-catalogue, of which 56 ms is the second (type) model, and 36 ms on the Mac GPU. For slower machines
+for an answer to feel immediate, and the phone upload and page take roughly the other half). Measured:
+263-266 ms median in Docker on 4 vCPUs, with the 6,197- and 33,141-item catalogues (Docker was not re-measured
+after the catalogue grew to 54,178 items). On the Mac's CPU with 4 threads, 124 ms for 6,197 items and 129 ms
+for the 54k-item app catalogue, of which 56 ms is the second (type) model; 36 ms on the Mac GPU. For slower machines
 `DAYFIT_TYPE_MODEL=off` skips the type model (no type badge, no group bonus, no out-of-catalogue warning).
 
 ## Synthetic phone photos (secondary result)
@@ -442,8 +464,9 @@ catalogue only). Pretrained models: Marqo FashionSigLIP, FashionCLIP and DINOv2.
 
 ## Contributions
 
-I wrote the code with the help of Claude (an AI assistant) and reviewed all of its outputs. The analysis is
-mine.
+I designed every experiment and made every decision. Claude (an AI assistant) helped write the code, which I
+reviewed; annotated the manual label check first, which I then reviewed row by row (Finding 20); and helped
+format tables, find references and edit the report.
 
 ## Documents
 
