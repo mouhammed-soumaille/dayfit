@@ -43,19 +43,20 @@
 
 \begin{abstract}
 \noindent Shoppers often see a garment they want but cannot describe it well enough to find it in an online
-shop, and large shops lose those sales because text search and menus only work when the shopper can name what
-they saw. DAYFIT lets the shopper search with the photo instead: it returns the five most similar items from
+shop: text search and menus only work when the shopper can name what they saw. DAYFIT lets the shopper search with the photo instead: it returns the five most similar items from
 the shop's catalogue, labelled with the garment type and colour it measured. The search uses FashionSigLIP
 image embeddings, fine-tuned on the catalogue with synthetic phone photos. On 481 held-out real street photos
 (LookBench), the photo search puts the exact item first for 50\% of photos, four times as often as a
 classical image search (12\%) and clearly ahead of a short typed search (31\%); only an idealised shopper who
 types every attribute in the shop's own words matches it (49\%). Whether the shopper marks the garment or
 sends the whole photo matters more than fine-tuning (50\% vs 39\%), while fine-tuning mainly buys robustness
-to blur (+6 to +21 points). In a final test fixed in advance, on 83 photos of my own wardrobe, the system as
-deployed returned the right kind of garment in its top 5 for 98.5\% of photos, but the exact article type
-for only 75\%. A learned re-ranker and the system's ``not sure'' message did not work. The system runs as a
-FastAPI service with a web page over a 54,178-item catalogue, answers in 266\,ms on a 4-core CPU and never
-stores the photos.
+to blur (+6 to +21 points, measured on all 981 photos, including those the model was chosen on). In a final
+test fixed in advance, on 83 photos of my own wardrobe, the fine-tuned model returned the exact article type
+in its top 5 for 75\% of photos; the right garment group, which a menu gives for free, was in the deployed
+app's top 5 for 98.5\%. A learned re-ranker and the system's ``not sure'' message did not work. The system
+runs as a FastAPI service with a web page over a 54,178-item catalogue, answers in about 265\,ms on a 4-core
+CPU in Docker (measured with up to 33,141 items; 129\,ms on a laptop CPU with all 54,178) and never stores
+the photos.
 \end{abstract}
 
 %=====================================================================
@@ -66,7 +67,7 @@ stores the photos.
 \item \textbf{The shopper}, who has seen a garment (on someone in the street, in a photo, in a shop window)
   and wants it, or something like it.
 \item \textbf{The store}, in particular one with a large catalogue. A shop with tens of thousands of items
-  cannot expect shoppers to browse them, and every search that comes back empty is a lost sale. ``Search by
+  cannot expect shoppers to browse them, and a search that comes back empty can cost a sale. ``Search by
   photo'' gives shoppers a way in when they cannot find the words. DAYFIT would run as such a feature on one
   shop's website, so it only suggests what that shop sells. The demo catalogue has 54,178 items, the scale
   where browsing by menu stops being practical.
@@ -97,7 +98,11 @@ enough to feel immediate. I set a budget of 500\,ms of server time per search on
 \section{Related work}
 
 Matching a street photo of a garment to the same product in a shop was posed as a research problem by
-Kiapour et al.~\cite{kiapour2015}. LookBench~\cite{lookbench} is a recent benchmark built from current
+Kiapour et al.~\cite{kiapour2015}, and DeepFashion~\cite{deepfashion} and DeepFashion2~\cite{deepfashion2}
+made consumer-to-shop retrieval a standard benchmark task (I requested access to DeepFashion, but it was not
+granted in time). Image--text models trained contrastively on web data, CLIP~\cite{clip} and
+SigLIP~\cite{siglip,siglip2}, give general-purpose image embeddings that work for retrieval without
+task-specific training, as do self-supervised models such as DINOv2~\cite{dinov2}. LookBench~\cite{lookbench} is a recent benchmark built from current
 street-style photos and live shop catalogues; I use its real street-photo subset as my main test. DAYFIT
 starts from Marqo's FashionSigLIP~\cite{marqo2024}, an image--text model adapted to fashion products, and
 fine-tunes it on the shop's catalogue. DAYFIT does not propose a new model; its contribution is a careful
@@ -119,7 +124,8 @@ FashionSigLIP, a vision model pretrained on fashion images. The search returns t
 vectors are closest to the photo's (cosine similarity). I fine-tuned the model on the catalogue: each
 catalogue image was paired with a synthetic ``phone photo'' of itself (random background, rotation, crop,
 lighting, blur, JPEG), and the model learned to put each pair close together and other items apart
-(contrastive training, 5 epochs, last 4 of 12 blocks). Training with random batches beat training with
+(contrastive training with an InfoNCE loss~\cite{infonce}, 5 epochs, last 4 of 12 blocks; 23 minutes on the
+laptop's Apple Silicon GPU). Training with random batches beat training with
 batches of same-type items, which made the model worse at telling garment types apart.
 
 \textbf{Ranking.} The order is the similarity plus a small bonus, $0.05 \times P(\text{item's group}\mid
@@ -147,17 +153,25 @@ the same dataset plus 21,037 newer H\&M products~\cite{hm}, so it looks more lik
   and not used below.
 \item \textbf{Real street photos} from the LookBench benchmark~\cite{lookbench}: 981 photos of people wearing items from a
   3,278-item shop, searched against an official corpus of 61,553 images (the shop items plus 58,275
-  distractors). I split them once into a development half (500) and a test half (481), keeping photos of
-  the same street picture or item on one side. Every method was tuned on the development half and run
-  \emph{once} on the test half.
+  distractors), with identical image files merged before scoring.\footnote{LookBench lists 633 of its
+  gallery image files under several item IDs. Its official scoring keeps whichever copy sorts first, so
+  finding the right picture can count as a miss. I merge identical files before ranking and count a picture
+  as correct if any copy is the photographed item. This raises exact-item-first by 6--7 points for every
+  model and does not change their order. On the shop's 3,278 items and the test half, LookBench's own
+  scoring gives 0.445 for the fine-tuned model and 0.424 for the pretrained one, against 0.511 and 0.489 with
+  merging (\texttt{results/perquery/}). All numbers in this report use merged scoring, so they are not
+  directly comparable with numbers computed under the official rule.} I split them once into a development half (500) and a test half (481), keeping photos of
+  the same street picture or item on one side. Every method decided after the split was tuned on the
+  development half and run \emph{once} on the test half (the one exception, the choice of model, is
+  explained below).
 \item \textbf{My own wardrobe} (the final test, ``D9''): one phone photo of each garment I own, taken after
   the rules, the model and my expected result were written down, and run exactly once.
 \end{enumerate}
 
-\textbf{Is a difference real?} Every number comes with a 95\% confidence interval from a bootstrap (resample
+\textbf{Is a difference real?} Every number comes with a 95\% confidence interval from a bootstrap~\cite{efron} (resample
 the photos 2,000 times and see how much the number moves). Comparisons between two methods are paired (same
 photos) and resample groups of related photos together; when several methods are compared at once, the
-p-values are corrected for multiple tests (Holm).
+p-values are corrected for multiple tests (Holm~\cite{holm}).
 
 \textbf{What the test half can and cannot show.} I chose the app's model (fine-tuned with random batches, over the pretrained model and an ensemble) using
 \emph{all} 981 LookBench photos, before I froze the development/test split. So the test half is clean for
@@ -185,8 +199,8 @@ uses item text or type labels (keyword search, menus).}
 \toprule
 \textbf{Method} (shop's 3,278 items, test half) & \textbf{Exact item first} & \textbf{Right kind of garment} \\
 \midrule
-Classical image search + an ideal type menu & 0.237 & 1.0 (by construction) \\
-Keyword search, short (``bag backpack'') & 0.312 & 0.983 \\
+Classical image search (colour, LBP texture~\cite{lbp}, HOG shape~\cite{hog}) + an ideal type menu & 0.237 & 1.0 (by construction) \\
+Keyword search (BM25~\cite{bm25}), short (``bag backpack'') & 0.312 & 0.983 \\
 Keyword search, every attribute in the shop's words (idealised) & 0.486 & 0.986 \\
 \textbf{Photo, fine-tuned model} & \textbf{0.511} & 0.871 \\
 Photo + an ideal type menu & 0.536 & 1.0 (by construction) \\
@@ -212,6 +226,16 @@ exact-item-first and 0.688 exact-item-in-top-5; the colour histogram 0.081 and t
   item.
 \end{itemize}
 
+\textbf{Against the LookBench paper's models.} On the same 61,553-image corpus the paper~\cite{lookbench}
+reports Recall@1 of 55.2\% for pretrained FashionSigLIP, 60.1\% for its own open-source encoder GR-Lite,
+51.9\% for SigLIP2-B/16 and 22.4\% for CLIP-B/16. These are not directly comparable with my numbers: the
+paper counts the first result as correct if it has the photo's garment category and all its annotated
+attributes, while I require the exact item, which is stricter. The same pretrained FashionSigLIP scores 0.47
+under my rule (all 981 photos) against 0.55 under the paper's. So the fine-tuned model is above the model it
+starts from, and the paper's ranking of backbones (fashion-specific models well ahead of generic CLIP) agrees
+with mine, but I cannot place DAYFIT against GR-Lite without running GR-Lite under the same rule, which I
+did not do.
+
 \subsection{What matters for a real shopper's photo}
 
 LookBench photos are hand-drawn crops of the garment, but the app sends the \emph{whole} photo unless the
@@ -229,10 +253,13 @@ drops from 0.87 to 0.68. So the app now recommends marking the garment, and the 
 a number for marked garments.
 
 \textbf{Bad photos.} I applied fixed filters (blur, motion blur, darkness, black-and-white, coloured light) to
-all 981 real crops. This is where fine-tuning earns its place: on blurred photos it adds \textbf{+6 to +21
-points} over the pretrained model, including motion blur, which it never saw in training. For colour
-changes it never saw, it adds nothing beyond its clean-photo gain. Very strong blur breaks every model (exact
-item first 0.12).
+all 981 real crops. On blurred photos fine-tuning adds \textbf{+6 to +21 points} over the pretrained model.
+Two caveats limit this result. First, the 981 photos include the ones the model was chosen on, and on the
+clean test half alone the fine-tuning gain is not significant (below), so this is the strongest case for
+fine-tuning but not a held-out one. Second, Gaussian blur (up to radius 3) was part of the training
+augmentation, so only the motion-blur gains (+6 to +12 points) and the strongest Gaussian blur (+10) are on
+damage the model never saw in training. For colour changes it never saw, it adds nothing beyond its
+clean-photo gain. Very strong blur breaks every model (exact item first 0.12).
 
 \begin{figure}[!htbp]
 \centering
@@ -249,8 +276,10 @@ statistically significant ($p = 0.07$). On whole photos it is +2.5 points ($p = 
 I photographed every garment I own, one photo each, in one session with my phone, with no editing and no
 crop box (83 photos: 39 t-shirts, 9 sweaters, 2 hoodies, a shirt, 14 bottoms, 6 jackets and a blazer, 4 pairs
 of shoes, 7 accessories, a wallet). Before taking any photo I wrote down the rules, froze the model and
-predicted the result: between 0.70 and 0.90. Each photo was labelled by hand and checked before a single run
-against the 54,178-item app catalogue, exactly as the app is shipped.
+predicted the result: right kind of garment between 0.70 and 0.90. Each photo was labelled by hand, and a
+script checked that every label was a valid type before the single run against the 54,178-item app
+catalogue, exactly as the app is shipped. That check could not catch a wrong photo with a valid label (see
+below).
 
 \begin{table}[H]
 \centering\small
@@ -258,14 +287,19 @@ against the 54,178-item app catalogue, exactly as the app is shipped.
 \toprule
 \textbf{Result} & \textbf{Value [95\% CI]} & \textbf{Photos} \\
 \midrule
-\textbf{The app as shipped}: right kind of garment in the top 5 & \textbf{0.985} [0.968, 0.998] & 82 \\
-Fine-tuned model: same article type in the top 5 (evaluation catalogue) & 0.745 [0.668, 0.822] & 65 \\
+\textbf{Fine-tuned model: same article type in the top 5} (evaluation catalogue) & \textbf{0.745} [0.668, 0.822] & 65 \\
 Pretrained FashionSigLIP, same & 0.711 & 65 \\
 Colour histogram, same & 0.092 & 65 \\
+\midrule
+The app as shipped: same article type in the top 5 (app catalogue)$^\dagger$ & 0.803 [0.714, 0.883] & 65 \\
+The app as shipped: right kind of garment in the top 5 & 0.985 [0.968, 0.998] & 82 \\
 \bottomrule
 \end{tabularx}
-\caption{The own-wardrobe test (run once). The wallet is excluded from the first row (the shop sells no
-wallets); the second row uses only photos whose type is one of the 14 evaluation types.}
+\caption{The own-wardrobe test (run once). Article-type rows use only the 65 photos whose type is one of the
+14 evaluation types; the last row excludes the wallet (the shop sells no wallets). The right kind of garment
+is nearly free for a menu (Section~1), so the article type is the informative result.
+$^\dagger$Computed after the run from the saved results (\texttt{evaluation/d9\_app\_type.py}); descriptive
+only. All three jeans photos come back as trousers in the app.}
 \end{table}
 
 \begin{figure}[!htbp]
@@ -284,7 +318,7 @@ lowest-scoring photo. Green: right kind of garment; red: wrong.}
 
 \textbf{What this shows.}
 \begin{itemize}
-\item \textbf{Better than I predicted, because these photos are the easy case.} A garment laid flat or on a
+\item \textbf{The group score is better than I predicted, because these photos are the easy case.} A garment laid flat or on a
   hanger looks a lot like a shop's product photo. This does not contradict the street-photo numbers: a
   shopper photographing a stranger's jacket is closer to the whole-photo result (0.68).
 \item \textbf{The type is harder than the group.} Jeans, shorts and jackets are almost always right;
@@ -296,21 +330,22 @@ lowest-scoring photo. Green: right kind of garment; red: wrong.}
 
 \textbf{A mistake I found after the run.} One photo, labelled as a t-shirt, turned out to be a photo of my
 finger, taken by accident. The rules say nothing is dropped after seeing results, so the table keeps it.
-Without it the two main numbers are 0.990 and 0.756; no conclusion changes.
+Without it the article-type score is 0.756 (0.816 for the app) and the group score 0.990; no conclusion
+changes.
 
 \subsection{What did not work}
 
 \begin{itemize}
-\item \textbf{A learned re-ranker.} I trained a gradient-boosted model on 500 labelled street photos to
+\item \textbf{A learned re-ranker.} I trained a gradient-boosted model~\cite{friedman} on 500 labelled street photos to
   re-order the top 20 using nine features (similarities from three models, small-patch matching, colour,
   type agreement). It gains +2.1 points of exact-item-first, which is not significant ($p = 0.12$). Adding
-  1,011 studio photos did not help. Mixing in a second model (DINOv2) or colour similarity did not help
+  1,011 studio photos did not help. Mixing in a second model (DINOv2~\cite{dinov2}) or colour similarity did not help
   either.
-\item \textbf{The ``not sure'' message.} It was calibrated on LookBench, whose similarity scores differ from
+\item \textbf{The ``not sure'' message.} It was calibrated on LookBench with conformal risk control~\cite{crc}, whose similarity scores differ from
   the app catalogue's. On my wardrobe it fired on 47\% of photos, and the results were just as good when it
   fired as when it didn't (0.984 vs 0.986). In the app it is too cautious to be useful.
 \item \textbf{The ``shortlist size''} (how many items are about as similar as the best match, with a 90\%
-  guarantee) works on LookBench but is far too long in the app (median 1,552 items), so the page hides it.
+  conformal guarantee~\cite{angelopoulos2021}) works on LookBench but is far too long in the app (median 1,552 items), so the page hides it.
 \end{itemize}
 
 %=====================================================================
@@ -346,8 +381,10 @@ reports healthy. The app's code is separate from the experiment code: the Docker
 code, and the app builds its model with the same function the experiments use, so it searches exactly like
 the evaluated model (checked: identical top-5 results and scores on saved test queries).
 
-\textbf{Speed.} Median \textbf{266\,ms} per search in Docker on 4 CPU cores, inside the 500\,ms budget;
-129\,ms on a laptop CPU and 36\,ms on the laptop GPU. The second (type) model is 56\,ms of that and can be
+\textbf{Speed.} Median \textbf{263--266\,ms} per search in Docker on 4 CPU cores, inside the 500\,ms budget. I
+measured Docker with the 6,197- and 33,141-item catalogues, not after the catalogue grew to 54,178 items. On
+the laptop CPU, going from 6,197 to 54,178 items adds only 5\,ms (124 to 129\,ms), because the two model
+passes dominate, so the shipped image should stay well inside the budget. The laptop GPU takes 36\,ms. The second (type) model is 56\,ms of that and can be
 switched off on slow machines.
 
 \textbf{Privacy by construction.} Uploaded photos are read straight into memory and never written to disk or
@@ -422,10 +459,13 @@ lab notebook (\texttt{report/results\_log.md}) with every experiment's plan writ
 every result, and every correction and negative result. The README lists the commands to rebuild the
 catalogues, train the model and reproduce each number; each script checks itself against a saved number and
 stops if it does not match. The datasets, checkpoint and indexes are not in git (size and licences) and are
-regenerated by those commands.
+regenerated by those commands. Two gaps remain: the fine-tuned checkpoint is not hosted, so the Docker image
+can only be built after running those steps; and on a fresh clone only the unit tests (metrics, statistics,
+conformal) run, while the API tests, the only ones that cover the search itself, are skipped.
 
-\textbf{Contributions.} I wrote the code with the help of Claude (an AI assistant) and reviewed all of its
-outputs. The analysis is purely mine. The report was written by me with the help of Claude, which helped in some table rendering and finding the required references.
+\textbf{Contributions.} I designed every experiment and made every decision. Claude (an AI assistant) helped
+write the code, which I reviewed; annotated the manual label check first, which I then reviewed row by row
+(Finding 20 in the lab notebook); and helped format tables, find references and edit the report.
 
 %=====================================================================
 \begin{thebibliography}{99}\small
@@ -438,6 +478,34 @@ outputs. The analysis is purely mine. The report was written by me with the help
   open benchmark for fashion image retrieval. arXiv:2601.14706, 2026.
 \bibitem{marqo2024} Marqo. Marqo-FashionCLIP and Marqo-FashionSigLIP. Model cards, 2024.
   \url{https://huggingface.co/Marqo/marqo-fashionSigLIP}
+\bibitem{deepfashion} Z.~Liu, P.~Luo, S.~Qiu, X.~Wang and X.~Tang. DeepFashion: powering robust clothes
+  recognition and retrieval with rich annotations. \emph{CVPR}, 2016.
+\bibitem{deepfashion2} Y.~Ge, R.~Zhang, X.~Wang, X.~Tang and P.~Luo. DeepFashion2: a versatile benchmark for
+  detection, pose estimation, segmentation and re-identification of clothing images. \emph{CVPR}, 2019.
+\bibitem{clip} A.~Radford et al. Learning transferable visual models from natural language supervision.
+  \emph{ICML}, 2021.
+\bibitem{siglip} X.~Zhai, B.~Mustafa, A.~Kolesnikov and L.~Beyer. Sigmoid loss for language image
+  pre-training. \emph{ICCV}, 2023.
+\bibitem{siglip2} M.~Tschannen et al. SigLIP 2: multilingual vision-language encoders with improved semantic
+  understanding, localization, and dense features. arXiv:2502.14786, 2025.
+\bibitem{dinov2} M.~Oquab et al. DINOv2: learning robust visual features without supervision.
+  \emph{Transactions on Machine Learning Research}, 2024.
+\bibitem{infonce} A.~van den Oord, Y.~Li and O.~Vinyals. Representation learning with contrastive predictive
+  coding. arXiv:1807.03748, 2018.
+\bibitem{bm25} S.~Robertson and H.~Zaragoza. The probabilistic relevance framework: BM25 and beyond.
+  \emph{Foundations and Trends in Information Retrieval}, 3(4), 2009.
+\bibitem{lbp} T.~Ojala, M.~Pietik\"ainen and T.~M\"aenp\"a\"a. Multiresolution gray-scale and rotation invariant
+  texture classification with local binary patterns. \emph{IEEE TPAMI}, 24(7), 2002.
+\bibitem{hog} N.~Dalal and B.~Triggs. Histograms of oriented gradients for human detection. \emph{CVPR}, 2005.
+\bibitem{friedman} J.~H.~Friedman. Greedy function approximation: a gradient boosting machine. \emph{Annals of
+  Statistics}, 29(5), 2001.
+\bibitem{efron} B.~Efron and R.~J.~Tibshirani. \emph{An Introduction to the Bootstrap}. Chapman \& Hall, 1993.
+\bibitem{holm} S.~Holm. A simple sequentially rejective multiple test procedure. \emph{Scandinavian Journal of
+  Statistics}, 6(2), 1979.
+\bibitem{angelopoulos2021} A.~N.~Angelopoulos and S.~Bates. A gentle introduction to conformal prediction and
+  distribution-free uncertainty quantification. arXiv:2107.07511, 2021.
+\bibitem{crc} A.~N.~Angelopoulos, S.~Bates, A.~Fisch, L.~Lei and T.~Schuster. Conformal risk control.
+  \emph{ICLR}, 2024.
 \end{thebibliography}
 
 \end{document}
