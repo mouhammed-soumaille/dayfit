@@ -317,9 +317,9 @@ returns JSON with the `results` (rank, item, score, type and colour badges, colo
 
 **Response time.** Budget: at most 500 ms of server time per search on a 4-core CPU (about 1 s is the limit
 for an answer to feel immediate, and the phone upload and page take roughly the other half). Measured:
-263-266 ms median in Docker on 4 vCPUs, with the 6,197- and 33,141-item catalogues (Docker was not re-measured
-after the catalogue grew to 54,178 items). On the Mac's CPU with 4 threads, 124 ms for 6,197 items and 129 ms
-for the 54k-item app catalogue, of which 56 ms is the second (type) model; 36 ms on the Mac GPU. For slower machines
+301 ms median (p95 322 ms) in Docker on 4 vCPUs with the 54,178-item app catalogue, and the same top 5 as the
+local app for 105/105 photos (263 ms with the earlier 33,141-item catalogue). On the Mac's CPU with 4 threads
+129 ms, of which 56 ms is the second (type) model; 36 ms on the Mac GPU. For slower machines
 `DAYFIT_TYPE_MODEL=off` skips the type model (no type badge, no group bonus, no out-of-catalogue warning).
 
 ## Synthetic phone photos (secondary result)

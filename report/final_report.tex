@@ -54,9 +54,8 @@ to blur (+6 to +21 points, measured on all 981 photos, including those the model
 test fixed in advance, on 83 photos of my own wardrobe, the fine-tuned model returned the exact article type
 in its top 5 for 75\% of photos; the right garment group, which a menu gives for free, was in the deployed
 app's top 5 for 98.5\%. A learned re-ranker and the system's ``not sure'' message did not work. The system
-runs as a FastAPI service with a web page over a 54,178-item catalogue, answers in about 265\,ms on a 4-core
-CPU in Docker (measured with up to 33,141 items; 129\,ms on a laptop CPU with all 54,178) and never stores
-the photos.
+runs as a FastAPI service with a web page over a 54,178-item catalogue, answers in 301\,ms on a 4-core CPU in
+Docker and never stores the photos.
 \end{abstract}
 
 %=====================================================================
@@ -381,11 +380,11 @@ reports healthy. The app's code is separate from the experiment code: the Docker
 code, and the app builds its model with the same function the experiments use, so it searches exactly like
 the evaluated model (checked: identical top-5 results and scores on saved test queries).
 
-\textbf{Speed.} Median \textbf{263--266\,ms} per search in Docker on 4 CPU cores, inside the 500\,ms budget. I
-measured Docker with the 6,197- and 33,141-item catalogues, not after the catalogue grew to 54,178 items. On
-the laptop CPU, going from 6,197 to 54,178 items adds only 5\,ms (124 to 129\,ms), because the two model
-passes dominate, so the shipped image should stay well inside the budget. The laptop GPU takes 36\,ms. The second (type) model is 56\,ms of that and can be
-switched off on slow machines.
+\textbf{Speed.} Median \textbf{301\,ms} per search (95th percentile 322\,ms) in Docker on 4 CPU cores with the
+shipped 54,178-item catalogue, inside the 500\,ms budget; the container returned the same top 5 as the
+laptop's own app for 105 of 105 test photos. With the earlier 33,141-item catalogue Docker took 263\,ms, so
+the larger catalogue costs about 40\,ms there. On the laptop CPU a search takes 129\,ms, of which the second
+(type) model is 56\,ms and can be switched off on slow machines; the laptop GPU takes 36\,ms.
 
 \textbf{Privacy by construction.} Uploaded photos are read straight into memory and never written to disk or
 logged. A test checks that a search writes no file, and in Docker the API runs on a read-only file system.
