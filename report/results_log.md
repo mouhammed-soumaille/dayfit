@@ -1359,3 +1359,21 @@ The photo is of my finger, which makes it an accidental test of a non-garment ph
 shirts, tops and a scarf, did NOT say "not sure", and did not give the out-of-catalogue warning (only the type
 badge was held back, confidence < 0.9). The warning only knows clothing the shop doesn't sell, so it can't
 recognise "not clothing at all"; that's a limitation of the app.
+
+## Finding 47: Docker latency with the 54,178-item app catalogue (serving/latency.py, Nov 29)
+Finding 33 measured Docker with the 33,141-item app catalogue; the catalogue then grew to 54,178 items (Finding 34)
+and Docker was not re-measured, while the report quoted 266 ms for it. Re-measured now.
+Reference: top 5 from the Mac's own app API (DAYFIT_CATALOG=app, MPS) for 105 synthetic medium photos, saved to
+results/latency_reference_app54k.csv (the old results/latency_reference_app.csv is the 33k reference). Then the
+image was rebuilt and run with Colima (4 vCPU); /health reported catalogue app, 54,178 items.
+Check: the container gives the same top 5 as the reference for 105/105 photos.
+CPU in Docker, 100 photos after 5 warm-up: server median 301 ms, p95 322 ms, max 360 ms; round trip median 301 ms,
+p95 323 ms. Inside the 500 ms budget. The larger catalogue costs about 40 ms in Docker (263 -> 301 ms), more than
+the 5 ms it cost on the Mac CPU (Finding 45), so the Mac CPU numbers understate the effect of catalogue size in the
+container. The report and README now quote 301 ms.
+
+## D9 follow-up: the app's article-type score (evaluation/d9_app_type.py, Nov 29, AFTER the run)
+Not pre-registered, descriptive only. The D9 run saved the app's top-5 types per photo (results/d9_app.csv), so
+this reads that file and runs no model. Same 65 photos as primary result (2), type P@5 of the app as shipped (app
+catalogue, group bonus): 0.803 [0.714, 0.883]; without the finger photo (64): 0.816 [0.731, 0.887]. All three jeans
+photos come back as trousers in the app. Reported in the report's D9 table, below the pre-registered results.
