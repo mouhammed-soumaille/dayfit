@@ -77,7 +77,7 @@ def claims():
             ("shortlist length, whole photo (rounded to 10)", f"for a whole photo about {round(cal.loc['whole', 'median_shortlist_full'], -1):.0f}")]
     lat = pd.read_csv("results/latency_cpu.csv").set_index(["catalogue", "type_model"])
     on, off = lat.loc[("app", "on"), "median_ms"], lat.loc[("app", "off"), "median_ms"]
-    out += [("latency app, type model on, and its share", f"{on:.0f} ms for the 54k-item app\ncatalogue, of which {on - off:.0f} ms")]
+    out += [("latency app, type model on, and its share", f"4 threads\n{on:.0f} ms, of which {on - off:.0f} ms")]
     badge = [b for b in json.load(open("serving/outside_app.json"))["group_badge"] if b["source"] == "lookbench" and b["min_confidence"] == 0.9][0]
     out += [("type badge on real photos", f"appears for {100 * badge['shown']:.0f}% of photos and is right\n  {100 * badge['accuracy_when_shown']:.0f}% of the time")]
     s = pd.read_csv("results/summary.csv").set_index(["method", "condition"])
@@ -94,7 +94,7 @@ def claims():
     return out
 
 
-FROM_LOG_ONLY = ["266 ms Docker CPU and 36 ms Mac GPU (Findings 26, 33, 45)", "+2 to +3 points clean, +6 to +21 blurred "
+FROM_LOG_ONLY = ["301 ms Docker CPU (54k catalogue), 263 ms (33k) and 36 ms Mac GPU (Findings 33, 45, 47)", "+2 to +3 points clean, +6 to +21 blurred "
                  "(Finding 40 / 38, covered by the robustness rows above)", "none of the jeans are wide-leg (Finding 30)",
                  "H&M label noise (Finding 36)", "621 groups, 500 / 481 split (results_log pre-registration)"]
 
