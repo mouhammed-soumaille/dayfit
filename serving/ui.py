@@ -23,6 +23,7 @@ Run (API first, in another terminal):
     uvicorn serving.api:app --port 8000
     streamlit run serving/ui.py
 """
+import hashlib
 import io
 import os
 
@@ -97,9 +98,11 @@ if photo is not None:
         buffer = io.BytesIO()                        # in memory only, never written to disk
         image.crop(box).save(buffer, format="JPEG", quality=95)
         body = buffer.getvalue()
+    photo_key = hashlib.md5(body).hexdigest()        # identifies this photo (and crop) for "search anyway"
     with st.spinner("Searching the catalogue..."):
         try:
-            response = requests.post(f"{API}/search", data=body, timeout=60)
+            response = requests.post(f"{API}/search", data=body, timeout=60,
+                                     params={"force": "true"} if st.session_state.get("force_for") == photo_key else None)
         except requests.RequestException:            # API stopped, restarting or too slow: say so, keep the page
             right.error("The search service is not reachable right now. Wait a few seconds and search again; "
                         "your photo was not stored.")
@@ -108,6 +111,12 @@ if photo is not None:
         right.error(response.json().get("detail", "The search failed."))
         st.stop()
     answer = response.json()
+    if answer.get("refused") == "not_clothing":         # the photo shows no clothing (serving/not_clothing.py)
+        right.warning(answer["message"])
+        # remembered for THIS photo only (a non-widget key survives reruns, e.g. when a filter is changed)
+        right.checkbox("It is a garment: search anyway", key="force_box",
+                       on_change=lambda: st.session_state.update(force_for=photo_key))
+        st.stop()
     if "colour_judged" not in answer["query"]:          # an API started before the colour check (Finding 35)
         right.error("The API is an older version than this page. Stop it and start it again "
                     "(uvicorn serving.api:app --port 8000), then search again.")

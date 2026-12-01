@@ -20,6 +20,11 @@ Colour (Finding 35): if the photo has almost no colour anywhere (black-and-white
 white or grey garment on a plain background), the colour estimate means nothing, so query.colour_judged
 is false and no colour badges are given (colour_badge = None). Threshold from serving/colour_check.py.
 
+Not clothing (Dec 1, after the D9 finger photo): if the photo shows no clothing at all (not_clothing_prob from
+the type model >= tau of serving/not_clothing.json), the search is refused: no results, refused = "not_clothing"
+and a message. POST /search?force=true skips this check (the page's "it is a garment, search anyway" option),
+so a wrong refusal never blocks the shopper. No threshold file, or the type model off: no check.
+
 Type model (latency, Finding 45): DAYFIT_TYPE_MODEL=off skips the second model (pretrained FashionSigLIP).
 Then there is no type badge, no group bonus (plain similarity order) and no out-of-catalogue warning.
 
@@ -59,6 +64,7 @@ HIDDEN_FILE = "serving/app_hidden.csv"          # data_prep/app_cleanup.py; only
 SAME_PRODUCT = 0.97                            # results this similar to an earlier result are the same product photo
 OUTSIDE_FILE = {"evaluation": "serving/outside.json", "app": "serving/outside_app.json"}
 RERANK_FILE = "serving/rerank.json"           # type-aware ranking weight w (serving/type_rerank.py), app only
+NOT_CLOTHING_FILE = "serving/not_clothing.json"  # refusal threshold per catalogue (serving/not_clothing.py)
 
 app = FastAPI(title="DAYFIT visual clothing search")
 engine = SearchEngine()                        # fine-tuned model + catalogue index, loaded once
@@ -75,6 +81,10 @@ with open("serving/colour_check.json") as f:
     colourfulness_min = json.load(f)["colourfulness_min"]
 with open(OUTSIDE_FILE[engine.catalogue]) as f:
     outside = json.load(f)                     # out-of-catalogue warning threshold (outside_check.py / app_badges_check.py)
+not_clothing_tau = None                        # None: no not-clothing check
+if os.path.exists(NOT_CLOTHING_FILE):
+    with open(NOT_CLOTHING_FILE) as f:
+        not_clothing_tau = json.load(f)[engine.catalogue]["tau"]
 rerank_w = 0.0                                 # evaluation catalogue: plain similarity, exactly as evaluated
 if engine.catalogue == "app" and os.path.exists(RERANK_FILE):
     with open(RERANK_FILE) as f:
@@ -127,8 +137,9 @@ async def read_photo(request):
     return image
 
 
-def search_photo(image):
-    """Everything the app shows for one photo. Pure function of the image (no files written)."""
+def search_photo(image, force=False):
+    """Everything the app shows for one photo. Pure function of the image (no files written).
+    force: skip the not-clothing refusal (the shopper says it is a garment)."""
     start = time.perf_counter()
     retriever = engine.retriever
     query = retriever.embed_query(image)
@@ -139,8 +150,23 @@ def search_photo(image):
         group_probs = seen["type_probs"] @ group_member
         ranking = scores + rerank_w * group_probs[group_index]
     else:                                               # type model off: plain similarity, no type information
-        seen = dict(group=None, group_prob=0.0, outside_type=None, outside_prob=0.0)
+        seen = dict(group=None, group_prob=0.0, outside_type=None, outside_prob=0.0,
+                    not_clothing_type=None, not_clothing_prob=0.0)
         ranking = scores
+    if (types is not None and not_clothing_tau is not None and not force
+            and seen["not_clothing_prob"] >= not_clothing_tau):
+        return dict(
+            results=[], refused="not_clothing",
+            message="This photo doesn't seem to show clothing, so it was not searched. Take a photo of the "
+                    "garment, or mark it with the box. If it is a garment, you can search anyway.",
+            query=dict(predicted_group=None, group_confidence=round(seen["group_prob"], 3), colour_hex=None,
+                       colour_judged=False, not_in_catalogue=None, not_in_catalogue_prob=round(seen["outside_prob"], 3),
+                       not_clothing_type=seen["not_clothing_type"],
+                       not_clothing_prob=round(seen["not_clothing_prob"], 3)),
+            not_sure=True, best_similarity=float(scores[~hidden].max()), type_bonus_w=rerank_w,
+            shortlist_size=0, latency_ms=round((time.perf_counter() - start) * 1000, 1),
+            note="Refused: the photo does not look like clothing (zero-shot check, threshold calibrated on "
+                 "clothing photos only). Send force=true to search anyway.")
     order = pick_results(ranking)
     visible = scores[~hidden]
     best = float(visible.max())                         # "not sure" and shortlist use the plain similarity
@@ -180,7 +206,9 @@ def search_photo(image):
                    colour_hex=lab_to_hex(query_colour) if colour_judged else None,
                    colour_judged=bool(colour_judged),
                    not_in_catalogue=seen["outside_type"] if not_sold else None,
-                   not_in_catalogue_prob=round(seen["outside_prob"], 3)),
+                   not_in_catalogue_prob=round(seen["outside_prob"], 3),
+                   not_clothing_type=seen["not_clothing_type"],
+                   not_clothing_prob=round(seen["not_clothing_prob"], 3)),
         not_sure=best < lam,
         best_similarity=best,
         type_bonus_w=rerank_w if types is not None else 0.0,
@@ -194,10 +222,10 @@ def search_photo(image):
 
 
 @app.post("/search")
-async def search(request: Request):
+async def search(request: Request, force: bool = False):
     image = await read_photo(request)
     # the model runs in a worker thread, so a slow search does not freeze the server (other requests, /health)
-    return await run_in_threadpool(search_photo, image)
+    return await run_in_threadpool(search_photo, image, force)
 
 
 @app.get("/catalog/{item_id}")
@@ -209,4 +237,5 @@ def catalog_image(item_id: str):
 
 @app.get("/health")
 def health():
-    return dict(status="ok", model=engine.method, catalogue=engine.catalogue, catalogue_items=len(engine.item))
+    return dict(status="ok", model=engine.method, catalogue=engine.catalogue, catalogue_items=len(engine.item),
+                not_clothing_check=types is not None and not_clothing_tau is not None)

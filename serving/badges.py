@@ -63,6 +63,16 @@ OUTSIDE_WORDS = {"skirt": "a skirt", "jumpsuit": "a jumpsuit", "handbag": "a han
                  "scarf": "a scarf", "belt": "a belt", "socks": "socks", "sunglasses": "sunglasses",
                  "swimsuit": "a swimsuit"}
 OUTSIDE_EMB = "serving/outside_text.npy"
+# things that are NOT clothing at all (added Dec 1, after the D9 finger photo got five garments and no warning).
+# Used only to refuse such a photo (serving/not_clothing.py sets the threshold); the type badge, the
+# out-of-catalogue warning and the ranking are computed exactly as before. Same list for both catalogues.
+# Deliberately no "a person" or "a face": the app's normal input is a photo of a person wearing the garment.
+NOT_CLOTHING_WORDS = {"hand": "a hand", "food": "food on a plate", "drink": "a cup or a glass", "bottle": "a bottle",
+                      "phone": "a phone", "computer": "a laptop or a computer screen", "book": "a book",
+                      "paper": "a document or a sheet of paper", "pet": "a dog or a cat", "plant": "a plant",
+                      "car": "a car", "room": "an empty room", "furniture": "a chair or a table",
+                      "building": "a building", "landscape": "a landscape", "toy": "a toy"}
+NOT_CLOTHING_EMB = "serving/not_clothing_text.npy"
 
 
 # ---- the bigger APP catalogue (data/app_catalog.csv, data_prep/app_catalog.py) ----
@@ -126,16 +136,22 @@ class TypePredictor:
     """Zero-shot garment type with the pretrained FashionSigLIP.
     catalogue: "evaluation" (14 types, 5 groups) or "app" (72 types, 7 groups)."""
 
-    def __init__(self, catalogue="evaluation"):
+    def __init__(self, catalogue="evaluation", share=None):
+        """share: another TypePredictor whose (identical, pretrained) model to reuse instead of loading it again."""
         vocab = VOCAB[catalogue]
         self.device = pick_device()
-        self.model, _, self.preprocess = open_clip.create_model_and_transforms(SIGLIP)
-        self.model = self.model.to(self.device).eval()
+        if share is not None:
+            self.model, self.preprocess = share.model, share.preprocess
+        else:
+            self.model, _, self.preprocess = open_clip.create_model_and_transforms(SIGLIP)
+            self.model = self.model.to(self.device).eval()
         self.group_of = vocab["groups"]
         self.types = list(vocab["types"])
         self.text = self.prompt_embeddings(vocab["types"], vocab["type_emb"])
         self.outside_types = list(vocab["outside"])
         self.outside = self.prompt_embeddings(vocab["outside"], vocab["outside_emb"])
+        self.not_clothing_types = list(NOT_CLOTHING_WORDS)
+        self.not_clothing = self.prompt_embeddings(NOT_CLOTHING_WORDS, NOT_CLOTHING_EMB)
 
     def prompt_embeddings(self, words, path):
         """'a photo of <words>' -> normalised text embeddings. Computed once and saved,
@@ -161,27 +177,43 @@ class TypePredictor:
         best = int(probs.argmax())
         return self.types[best], float(probs[best])
 
-    def analyse(self, image):
-        """One image embedding -> group badge AND out-of-catalogue warning.
-        group, group_prob : softmax over the catalogue types only (exactly as predict_group)
-        outside_prob      : softmax over the catalogue + outside types; total probability of
-                            the outside types; outside_type = the most likely of them
-        type_probs        : the softmax over the catalogue types (used by the app's type-aware ranking)"""
+    def embed(self, image):
+        """PIL image -> normalised image embedding (1, d), pretrained FashionSigLIP."""
         x = self.preprocess(image.convert("RGB")).unsqueeze(0).to(self.device)
         with torch.no_grad():
             v = self.model.encode_image(x)
-            v = v / v.norm(dim=-1, keepdim=True)
+            return v / v.norm(dim=-1, keepdim=True)
+
+    def analyse(self, image):
+        """One image embedding -> group badge, out-of-catalogue warning AND not-clothing check.
+        group, group_prob : softmax over the catalogue types only (exactly as predict_group)
+        outside_prob      : softmax over the catalogue + outside types; total probability of
+                            the outside types; outside_type = the most likely of them
+        not_clothing_prob : softmax over the catalogue + outside + not-clothing prompts; total probability
+                            of the not-clothing prompts; not_clothing_type = the most likely of them
+        type_probs        : the softmax over the catalogue types (used by the app's type-aware ranking)"""
+        return self.analyse_embedding(self.embed(image))
+
+    def analyse_embedding(self, v):
+        """analyse() for an embedding from embed(), so one embedding can serve two vocabularies."""
+        with torch.no_grad():
             scale = self.model.logit_scale.exp()
             inside = (scale * v @ self.text.T)[0]
-            both = torch.cat([inside, (scale * v @ self.outside.T)[0]]).softmax(dim=-1).float().cpu().numpy()
+            outside = (scale * v @ self.outside.T)[0]
+            both = torch.cat([inside, outside]).softmax(dim=-1).float().cpu().numpy()      # unchanged
+            every = torch.cat([inside, outside, (scale * v @ self.not_clothing.T)[0]])
+            every = every.softmax(dim=-1).float().cpu().numpy()
             inside = inside.softmax(dim=-1).float().cpu().numpy()
         by_group = {}
         for t, p in zip(self.types, inside):
             by_group[self.group_of[t]] = by_group.get(self.group_of[t], 0.0) + float(p)
         group = max(by_group, key=by_group.get)
         out = both[len(self.types):]
+        not_clothing = every[len(self.types) + len(self.outside_types):]
         return dict(group=group, group_prob=by_group[group],
                     outside_type=self.outside_types[int(out.argmax())], outside_prob=float(out.sum()),
+                    not_clothing_type=self.not_clothing_types[int(not_clothing.argmax())],
+                    not_clothing_prob=float(not_clothing.sum()),
                     type_probs=inside)                  # probability of each type in self.types
 
     def predict_group(self, image):

@@ -67,3 +67,14 @@ my_photos/
 report/progress_report_*.tex
 report/progress_report_*.pdf
 .DS_Store
+
+# fixes after the grading review (Dec 1): per-photo group P@5 for check_headline, not-clothing check
+!results/perquery/base_lookbench_test.csv
+!results/perquery/groupbonus_lookbench_test.csv
+!serving/not_clothing_text.npy
+!results/not_clothing_calibration.csv
+!results/not_clothing_test.csv
+
+# my photos for the not-clothing test (Dec 1): never go to GitHub
+data/not_clothing/
+!results/recovery_check.csv

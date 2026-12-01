@@ -1377,3 +1377,40 @@ Not pre-registered, descriptive only. The D9 run saved the app's top-5 types per
 this reads that file and runs no model. Same 65 photos as primary result (2), type P@5 of the app as shipped (app
 catalogue, group bonus): 0.803 [0.714, 0.883]; without the finger photo (64): 0.816 [0.731, 0.887]. All three jeans
 photos come back as trousers in the app. Reported in the report's D9 table, below the pre-registered results.
+
+## Finding 48: the confidence interval of the 0.905 (evaluation/check_headline.py, Dec 1, from saved files)
+A strict review of the repository pointed out that "the group bonus meets the 0.90 target" rested on the point
+estimate alone. The per-photo values of the pre-registered test run (Finding 32, `fusion_lookbench --side test
+--save groupbonus` / `--save base`) were saved but git-ignored; they are now in git and check_headline recomputes
+them. Group P@5 on the test half (481 photos), CI by the cluster bootstrap used for every other comparison
+(2,000 resamples, seed 0): with the bonus 0.905 [0.878, 0.930]; without it 0.871 [0.841, 0.897]. So the point
+estimate reaches 0.90 but the interval includes values below it: part (b) of the acceptance condition is
+consistent with the target, not shown to exceed it. Nothing was re-run; README and report now say this.
+
+## Pre-registration: not-clothing check (serving/not_clothing.py, Dec 1, BEFORE running anything)
+Why: in D9 my finger (IMG_4237.HEIC) got five garments, no "not sure" and no out-of-catalogue warning.
+Method: one more group of zero-shot prompts in the type model's softmax (16 "not clothing" prompts: a hand, food on
+a plate, a cup or a glass, a bottle, a phone, a laptop or a computer screen, a book, a document, a dog or a cat, a
+plant, a car, an empty room, a chair or a table, a building, a landscape, a toy). No "person" or "face" prompt: a
+person wearing the garment is the app's normal input. not_clothing_prob = total probability of those prompts. The
+type badge, the out-of-catalogue warning and the ranking are unchanged (the old softmax is computed as before).
+The app refuses the photo when not_clothing_prob >= tau, and the page offers "It is a garment: search anyway".
+Threshold rule (clothing photos only, so the test below stays untouched): tau = the smallest of 0.3, 0.4, ..., 0.9
+whose false refusal is at most 1% on each of LookBench crops (981), LookBench whole photos (981) and synthetic
+phone photos (medium + strong), separately per catalogue vocabulary. If none qualifies, the check stays off.
+Note: the prompt list was written after seeing the finger photo, so the finger is not independent evidence.
+
+## Pre-registration: not-clothing test (evaluation/not_clothing_test.py, Dec 1, BEFORE any new photo is taken)
+Photos: 30 NEW photos with no clothing in them, data/not_clothing/ (git-ignored), one session, my phone, whole
+photo, no editing, the subjects fixed now: hand (open palm, fist, pointing finger), mug, glass, plate of food
+(2), bottle (2), phone (2), laptop (2), book (2), sheet of paper, plant (2), chair, table, wall, floor, car,
+building or street without people (2), keys, and three textiles that are not clothing (towel, curtain, pillow).
+Several subjects (keys, the textiles) have no prompt of their own, on purpose. Also: the 81 D9 garments
+(the 82 minus the finger) must not be refused; the finger and the wallet are reported on their own.
+Run once, with the app as shipped (DAYFIT_CATALOG=app, serving.api.search_photo).
+Success criterion: at least 80% of the 30 refused AND at most 1 of the 81 garments refused.
+
+## Pre-registration: recovery check (serving/recovery_check.py, Dec 1)
+Replaces "checked by hand" in the reliability table. With the API running: a search succeeds; the API is stopped:
+a search raises requests.RequestException (what the page catches to show its message); the API is started again:
+/health answers within 120 s and the same photo gives the same top 5. Written to results/recovery_check.csv.
