@@ -98,7 +98,12 @@ if photo is not None:
         image.crop(box).save(buffer, format="JPEG", quality=95)
         body = buffer.getvalue()
     with st.spinner("Searching the catalogue..."):
-        response = requests.post(f"{API}/search", data=body, timeout=60)
+        try:
+            response = requests.post(f"{API}/search", data=body, timeout=60)
+        except requests.RequestException:            # API stopped, restarting or too slow: say so, keep the page
+            right.error("The search service is not reachable right now. Wait a few seconds and search again; "
+                        "your photo was not stored.")
+            st.stop()
     if response.status_code != 200:
         right.error(response.json().get("detail", "The search failed."))
         st.stop()
