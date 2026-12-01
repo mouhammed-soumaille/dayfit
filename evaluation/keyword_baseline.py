@@ -143,6 +143,14 @@ def main():
         raise SystemExit("PROBLEM: saved photo-model results not reproduced; stopping.")
     results["finetuned_random (photo)"] = photo
 
+    # per-photo results of the keyword search, so the headline comparison can be rechecked without the data
+    # (evaluation/check_headline.py)
+    per_query = pd.DataFrame({"query_id": queries["query_id"]})
+    for name in ["keywords_basic", "keywords_detailed"]:
+        for metric in ["hit1", "hit5", "gp5"]:
+            per_query[f"{name}_{metric}"] = results[name][metric]
+    per_query.to_csv("results/perquery/keyword_baseline.csv", index=False)
+
     for side in ["all", "test"]:
         keep = (queries["side"] == "test").to_numpy() if side == "test" else np.ones(len(queries), bool)
         for name, r in results.items():

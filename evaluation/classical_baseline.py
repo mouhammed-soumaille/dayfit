@@ -161,6 +161,13 @@ def main():
     photo_gal = photo_gallery.loc[test_ids, "hit1"].to_numpy()
     clusters = queries.loc[test, "cluster"].to_numpy()
 
+    # per-photo results on the test half, so the headline comparison can be rechecked without the data
+    # (evaluation/check_headline.py)
+    pd.DataFrame({"query_id": test_ids.to_numpy(),
+                  "classical_hit1": per["classical"]["hit1"], "classical_hit5": per["classical"]["hit5"],
+                  "classical_menu_hit1": per["classical + menu"]["hit1"]}
+                 ).to_csv("results/perquery/classical_baseline.csv", index=False)
+
     rows = [dict(method="photo (finetuned_random)", corpus="full 61,553", R1=photo["hit1"].mean(), R5=photo["hit5"].mean())]
     for name, r in per.items():
         corpus_name = "gallery 3,278" if "menu" in name else "full 61,553"
