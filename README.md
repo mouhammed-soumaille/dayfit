@@ -9,6 +9,28 @@ the shop doesn't sell.
 Course project for EECE 490 (Machine Learning), American University of Beirut, Fall 2026.
 The full write-up is in the final report, `report/final_report.pdf`.
 
+## Start here
+
+- **Who has the problem:** an online shopper who saw a garment but can't describe it well enough for a shop's
+  search box. DAYFIT lets them search the shop's catalogue with the photo instead.
+- **Check the main result yourself (seconds, no data, model or GPU):**
+  ```
+  pip install numpy pandas pillow
+  python -m evaluation.check_headline
+  ```
+  It recomputes the headline tables, their 95% CIs and the paired tests from the per-photo results saved in
+  git, and checks every number against the report.
+- **A representative case:** a street photo of a garment, with the garment marked. *Expected:* the exact item is
+  first for about half of such photos (0.50 of 481 held-out photos). *Baseline:* a short typed search finds it
+  first for 0.31, a classical image search for 0.12. One example is the sweater below; more are in
+  `report/figures/fig18_d9_gallery.png` (my own photos, chosen by a fixed rule).
+- **A difficult case:** the whole street photo instead of the marked garment (exact item first for 0.39), and a
+  photo that is not clothing at all (my finger got five garments and no warning). See "Reliability" below.
+- **The evidence behind the strongest claim** ("a photo beats the search a shopper would actually type"):
+  +19.9 points exact-item-first over short keyword search, 95% CI +12.1 to +28.4, on held-out photos; printed
+  by the check above.
+- **When it is worth using:** see "Recommendation" below.
+
 **Results at a glance**
 - **On real street photos** (LookBench test half, 481 photos, 61,553 images to search), the fine-tuned photo
   model puts the exact item first for 50% of photos, 4 times as often as a classical image search (12%).
@@ -341,6 +363,40 @@ Other first-phase findings that still hold: same-type batches during fine-tuning
 telling types apart and random batches fixed it; the conformal shortlist only keeps its 90%
 promise on real photos if it is calibrated on real photos.
 
+## Reliability
+
+| Input | Expected | Observed |
+|---|---|---|
+| My garments, whole photo (82) | right kind of garment in the top 5 | 0.985; group badge right every time it was shown (92%) |
+| Street photo, garment marked (481) | exact item often first | first for 0.50, in the top 5 for 0.69 |
+| Street photo, whole (481) | worse than marked | first for 0.39; right kind in the top 5 for 0.68 |
+| Blurred, radius 3 / 6 | worse; "not sure" should warn | first for 0.36 / 0.12; "not sure" on only 19% at radius 6 |
+| Very dark (brightness x0.15) | worse; colour badge unreliable | first for 0.39; wrong "different colour" badge for 27-33% of true items |
+| Garment the shop doesn't sell (wallet) | out-of-catalogue warning | warning shown; never shown on the 82 garments it sells |
+| Not a garment (finger) | refuse or warn | **five garments, no warning** (open risk) |
+| File that is not an image | refuse with a message | HTTP 400 with a message, shown on the page (`tests/test_api.py`) |
+| Photo over 10 MB | refuse with a message | HTTP 413 with a message (`tests/test_api.py`) |
+| Search service stopped while the page is open | message, then recover | "not reachable right now ... search again"; works again once the API is back (checked by hand) |
+| Repeated use (100 searches in a row, Docker) | same answers, inside 500 ms | 105/105 identical top 5; median 301 ms, slowest 360 ms, no failure |
+
+## Recommendation
+
+- **Who should use it:** a clothing shop with a large catalogue whose shoppers often can't name what they want,
+  as a "search by photo" button next to its search box.
+- **When it works:** when the garment is marked (or fills the photo). That is where the acceptance condition is
+  met on held-out photos: exact item first clearly more often than a short typed search (+19.9 points, CI
+  +12.1 to +28.4) **and** the right kind of garment in the top 5 for at least 0.90 (0.905). With the whole street
+  photo the second part fails (0.68).
+- **When to keep the current method:** a menu is better when the shopper already knows the type (always right
+  vs 0.87-0.905), and typed search is as good when the shopper can describe the item in the shop's own words
+  (0.49 vs 0.51). DAYFIT adds to text search and menus; it does not replace them.
+- **When I would withdraw it:** if, on a store's own catalogue and photos, the photo stops beating a short typed
+  search, or the right kind of garment drops below 0.90 with the garment marked; and "not sure" should be
+  switched off unless it can be recalibrated on the store's catalogue.
+- **The finding that shaped this:** the first real-photo results used marked garments; running the same photos
+  whole dropped exact-item-first from 0.50 to 0.39, more than any model change. So the page now recommends
+  marking the garment, and the recommendation is conditional on it.
+
 ## Limitations
 
 - **It doesn't notice when a photo shows no garment at all.** An accidental photo of my finger in D9 got
@@ -391,10 +447,12 @@ report/       results log and figures
 
 ## Reproduce
 
-What is in git: code, saved summary tables (`results/*.csv`), figures and the LookBench dev/test split.
-What is **not** in git (too big, or licensed): the datasets, their images, the fine-tuned checkpoint, the
-saved indexes and the per-query result files (`results/perquery/`) that the test-half numbers above are
-computed from. Everything below regenerates them. `tests/test_api.py` needs the evaluation catalogue, the
+What is in git: code, saved summary tables (`results/*.csv`), figures, the LookBench dev/test split, and the
+per-photo results behind the headline numbers (`results/perquery/`: the photo models on the official corpus and
+on the shop's items, the keyword and classical baselines, and the D9 rows), which
+`python -m evaluation.check_headline` recomputes without any data.
+What is **not** in git (too big, or licensed): the datasets, their images, the fine-tuned checkpoint and the
+saved indexes. Everything below regenerates them. `tests/test_api.py` needs the evaluation catalogue, the
 checkpoint and the saved synthetic results; on a fresh clone `python -m pytest` skips it and runs the other
 tests.
 
@@ -452,6 +510,7 @@ python -m evaluation.classical_baseline
 python -m evaluation.rerank_features
 python -m evaluation.rerank_model
 python -m evaluation.rerank_studio
+python -m evaluation.check_headline
 python -m pytest
 ```
 
