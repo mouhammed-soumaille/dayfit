@@ -2,7 +2,8 @@
 
 They need generated files that are not in git (the evaluation catalogue, the fine-tuned checkpoint and the
 saved synthetic results; see "Reproduce" in the README). Without them the whole file is skipped, so
-`python -m pytest` still runs the other tests on a fresh clone.
+`python -m pytest` still runs the other tests on a fresh clone, including tests/test_api_fresh_clone.py, which
+checks the same API code (privacy, refusals) with a tiny fake model and catalogue.
 
 Run from the repo root:
     python -m pytest tests/test_api.py -v

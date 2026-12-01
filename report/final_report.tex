@@ -262,17 +262,19 @@ exact-item-first and 0.688 exact-item-in-top-5; the colour histogram 0.081 and t
   (0.49 vs 0.51, no significant difference). That shopper doesn't exist; the honest pitch is that \emph{a
   photo matches a perfect description without anyone having to write one}.
 \item \textbf{For ``the right kind of garment'', a menu is unbeatable.} The photo alone gets it right for
-  0.87 of photos; a menu always does. The app's group bonus raises the photo to \textbf{0.905}, meeting the
-  proposal's 0.90 target on held-out photos, at no cost in exact-item accuracy (0.509 vs 0.511, not
-  significant).
+  0.87 of photos; a menu always does. The app's group bonus raises the photo to \textbf{0.905} (95\% CI 0.878 to 0.930,
+  clusters resampled; without the bonus 0.871 [0.841, 0.897]), at no cost in exact-item accuracy (0.509 vs
+  0.511, not significant). The point estimate reaches the proposal's 0.90 target, but the interval includes
+  values below it: consistent with the target, not shown to exceed it.
 \item \textbf{A 19 times bigger corpus costs only about 2 points}: the 58,275 distractors rarely beat the true
   item.
 \end{itemize}
 
-\textbf{Acceptance condition (Section~1).} With the garment marked, both parts are met on the 481 held-out
-photos: (a) the photo finds the exact item first 19.9 points more often than the short typed search (0.511 vs
+\textbf{Acceptance condition (Section~1).} With the garment marked, both parts hold on the 481 held-out
+photos, the second only at the margin: (a) the photo finds the exact item first 19.9 points more often than the short typed search (0.511 vs
 0.312, 95\% CI +12.1 to +28.4, paired cluster bootstrap), and (b) the app's ranking puts the right kind of
-garment in the top 5 for 0.905 of photos. With the whole photo, (b) fails (0.68 without the bonus, which was not measured on whole photos; next section). So DAYFIT is worth
+garment in the top 5 for 0.905 of photos, whose 95\% CI (0.878 to 0.930) includes values below 0.90, so (b)
+is consistent with the target rather than shown to exceed it. With the whole photo, (b) clearly fails (0.68 without the bonus, which was not measured on whole photos; next section). So DAYFIT is worth
 using \emph{when the shopper marks the garment}; Section~\ref{sec:recommendation} turns this into a recommendation.
 
 \textbf{Against the LookBench paper's models.} On the same 61,553-image corpus the paper~\cite{lookbench}
@@ -412,9 +414,17 @@ needs a better model, for example one trained on real street-to-shop photo pairs
 wrong category, green: the exact item). The results are near-identical coats and jackets.}
 \end{figure}
 
-\textbf{It doesn't know when a photo isn't clothing.} The accidental finger photo got back blazers, shirts
+\textbf{It only partly knows when a photo isn't clothing.} The accidental finger photo got back blazers, shirts
 and a scarf, with no ``not sure'' and no warning: the out-of-catalogue check only knows clothing the shop
-doesn't sell. A photo of a cup or a dog would get five garments too.
+doesn't sell. \emph{Follow-up:} I added 16 zero-shot ``not clothing'' prompts (a hand, food, a phone, a plant,
+\dots) to the type model's softmax and refuse the photo when their total probability is at least $\tau$. $\tau =
+0.3$ was set on clothing photos only (false refusal at most 1\% on LookBench crops, whole photos and synthetic
+photos). The pre-registered test, run once on 29 new non-clothing photos and my 81 garments, did \emph{not} meet
+its target: 21 of 29 refused (0.72 [0.55, 0.86], target 0.80), 1 of 81 garments wrongly refused, and the finger
+itself still not refused (0.26). All 8 misses came back as bags or accessories: the app's catalogue sells
+thousands of them, and their prompts compete with the ``not clothing'' prompts in the same softmax. I kept the
+check, because it costs one wrong refusal in 81 with a one-click ``search anyway'', and did not re-tune it on
+these photos; a better check needs a fresh test set.
 
 \textbf{Other failure modes:} very blurry photos (and ``not sure'' catches only 19\% of them); very dark
 photos, which often get a wrong ``different colour'' badge; and a colour estimate that can pick up the
@@ -456,14 +466,16 @@ Street photo, whole (481) & worse than marked & first for 0.39; right kind in to
 Blurred (blur radius 3 / 6) & worse; ``not sure'' should warn & first for 0.36 / 0.12; ``not sure'' on only 19\% at radius 6 & bad-photo test \\
 Very dark (brightness $\times$0.15) & worse; colour badge unreliable & first for 0.39; wrong ``different colour'' badge for 27--33\% of true items & bad-photo test \\
 Garment the shop doesn't sell (wallet) & out-of-catalogue warning & warning shown; never shown on the 82 garments it sells & D9 \\
-Not a garment (finger) & refuse or warn & \textbf{five garments, no warning} (open risk) & D9 \\
+No clothing at all (29 new photos) & refuse, offer ``search anyway'' & refused 21/29 = 0.72 [0.55, 0.86]; all 8 misses come back as bags or accessories; pre-registered target 0.80 \textbf{not met} & Finding 49 \\
+My garments (81), same check & not refused & 1/81 wrongly refused (a t-shirt read as paper) & Finding 49 \\
+Not a garment (finger) & refuse & \textbf{still not refused} (0.26 vs threshold 0.30): five garments & D9, Finding 49 \\
 \multicolumn{4}{l}{\emph{Operational}} \\
 File that is not an image & refuse with a message & HTTP 400, ``the body is not an image we can read'', shown on the page & \texttt{tests/\allowbreak test\_api.py} \\
 Photo over 10\,MB & refuse with a message & HTTP 413, ``photo too large (max 10 MB)'' & \texttt{tests/\allowbreak test\_api.py} \\
-Search service stopped while the page is open & message, recover when it is back & message ``not reachable right now \dots\ search again''; next search works once it is back & checked by hand \\
+Search service stopped while the page is open & message, recover when it is back & request fails the way the page catches (message ``not reachable right now \dots\ search again''); after restart, same top 5 as before (3/3 steps) & \texttt{serving/\allowbreak recovery\_check.py} \\
 API older than the page & say so & message to restart the API & \texttt{serving/ui.py} \\
 Start-up in Docker & page waits for the model & page starts only after \texttt{/health} answers & \texttt{docker-compose.yml} \\
-Repeated use (100 searches in a row) & same answers, inside 500\,ms & 105/105 identical top 5; median 301\,ms, slowest 360\,ms, no failure & Finding 47 \\
+Repeated use (105 searches in a row: 5 warm-up, 100 timed) & same answers, inside 500\,ms & same top 5 as the local app for 105/105; on the 100 timed, median 301\,ms, slowest 360\,ms, no failure & Finding 47 \\
 \bottomrule
 \end{tabularx}
 \caption{Reliability of the whole system. All rows are measured except the API-version and start-up rows, which
@@ -482,8 +494,8 @@ above all the stranger whose outfit was photographed in the street, who never ch
 search that kept uploads would build a store of photos of people without their consent. \emph{Checked by a
 design audit and a test:} the API reads the photo into memory only (FastAPI's usual upload handling, which
 writes large uploads to a temporary file, is bypassed), logs nothing about it, and runs on a read-only file
-system in Docker, so it \emph{cannot} write a file; \texttt{tests/test\_api.py} runs a search and checks that
-no file was written. The crop box works in the page's memory too. \emph{What remains:} nothing stops a shopper
+system in Docker, so it \emph{cannot} write a file; \texttt{tests/test\_api.py} (real model) and \texttt{tests/test\_api\_fresh\_clone.py}
+(a tiny fake model, so it runs on a fresh clone without any data) run a search and check that no file was written. The crop box works in the page's memory too. \emph{What remains:} nothing stops a shopper
 from photographing a stranger, and the photo still travels over the network to the server. A real deployment
 should ask shoppers to photograph garments rather than people, and serve the page over HTTPS.
 
@@ -493,8 +505,8 @@ marked street photos and 0.39 of whole ones; most misses are the right kind of g
 (Section~\ref{sec:fails}). \emph{Protection that works:} the page says ``similar items'', never ``this is your item'', and
 shows badges for what was measured; the group badge is right 95\% of the time on LookBench and was right every
 time on my wardrobe. \emph{Protection that does not work:} the ``not sure'' message, which in the app does not
-separate good from bad results (Section~\ref{sec:notwork}), and nothing catches a photo that is not clothing at all (the
-finger photo got five garments).
+separate good from bad results (Section~\ref{sec:notwork}), and the ``not clothing'' check, which refuses only 72\% of non-clothing photos and still lets the finger
+through (Section~\ref{sec:notwork}).
 
 \textbf{3. Unequal quality for different shoppers.} \emph{Who:} shoppers whose clothes are under-represented in
 the catalogue or harder for the model. \emph{Evidence:} on the LookBench photos the exact item comes first for
@@ -528,7 +540,8 @@ this demo cannot be deployed commercially with these images.
 often cannot name what they want, as a ``search by photo'' button next to its existing search box.
 
 \textbf{Under which conditions.} The shopper marks the garment in the photo (or a detector does it for them):
-this is the setting where both parts of the acceptance condition are met (Section~\ref{sec:results}). Results
+this is the setting where both parts of the acceptance condition hold, the second at the margin
+(Section~\ref{sec:results}). Results
 are shown as ``similar items'' with badges, not as ``your item'', and the store measures exact-item-first on a
 few hundred of its own shoppers' photos before launch.
 
@@ -558,8 +571,9 @@ held-out result.
 \section{Possible extensions}
 
 \begin{itemize}
-\item \textbf{A ``is this a garment?'' check.} A small classifier in front of the search, so that a photo of a
-  finger, a cup or a dog is answered with ``this doesn't look like clothing'' instead of five garments.
+\item \textbf{A better ``is this a garment?'' check.} The zero-shot check refuses 72\% of non-clothing photos
+  and misses objects that look like bags or accessories. A small classifier trained on clothing vs.\ everyday
+  objects, tested on a fresh set of photos, is the next step.
 \item \textbf{Automatic garment detection.} Marking the garment is the single biggest improvement I found
   (39\% to 50\% exact-item-first). A garment detector could draw the box automatically, or offer one box per
   garment when the photo shows a whole outfit.
@@ -601,11 +615,15 @@ regenerated by those commands.
 headline tables, their confidence intervals and the paired tests in a few seconds, with no dataset, model or
 GPU, and checks each number against the report (tolerance 0.0005, the report's rounding).
 
-Two gaps remain: the fine-tuned checkpoint is not hosted, so the Docker image
-can only be built after running those steps; and on a fresh clone only the unit tests (metrics, statistics,
-conformal) run, while the API tests, the only ones that cover the search itself, are skipped.
+One gap remains: the fine-tuned checkpoint and the catalogue images are not hosted (the image licences are
+non-commercial and the files large), so the Docker image can only be built after running those steps. On a fresh
+clone the unit tests (metrics, statistics, conformal) and the API tests with a tiny fake model
+(\texttt{tests/test\_api\_fresh\_clone.py}: upload handling, privacy, refusals) run; the API tests on the real
+model are skipped.
 
-\textbf{Contributions.} I designed every experiment and made every decision. Claude (an AI assistant) helped
+\textbf{Contributions.} The project was registered for a team of two, with Wassim Shams. Every commit,
+experiment and section of this report is mine (the git history has a single author). I designed every
+experiment and made every decision. Claude (an AI assistant) helped
 write the code, which I reviewed; annotated the manual label check first, which I then reviewed row by row
 (Finding 20 in the lab notebook); and helped format tables, find references and edit the report.
 

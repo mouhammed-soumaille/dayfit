@@ -1,0 +1,4 @@
+time,step,expected,observed,ok
+2026-12-01T21:33:33,1 running,search succeeds,"top 5 ['hm0443860005', '34210', 'hm0476315015', 'hm0850643003', 'hm0570004069'] (app, 54178 items)",True
+2026-12-01T21:33:59,2 stopped,requests.RequestException (page shows its message),ConnectionError,True
+2026-12-01T21:34:15,3 restarted,"health within 120 s, same top 5 as step 1","health after 0 s; top 5 ['hm0443860005', '34210', 'hm0476315015', 'hm0850643003', 'hm0570004069']",True

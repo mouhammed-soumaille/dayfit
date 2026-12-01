@@ -78,3 +78,4 @@ report/progress_report_*.pdf
 # my photos for the not-clothing test (Dec 1): never go to GitHub
 data/not_clothing/
 !results/recovery_check.csv
+data/not_clothing_excluded/

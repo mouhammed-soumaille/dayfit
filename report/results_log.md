@@ -1414,3 +1414,31 @@ Success criterion: at least 80% of the 30 refused AND at most 1 of the 81 garmen
 Replaces "checked by hand" in the reliability table. With the API running: a search succeeds; the API is stopped:
 a search raises requests.RequestException (what the page catches to show its message); the API is started again:
 /health answers within 120 s and the same photo gives the same top 5. Written to results/recovery_check.csv.
+
+## Finding 49: not-clothing check, calibration and the one test run (Dec 1)
+Calibration (serving/not_clothing.py, committed f166328 before any test photo was taken): tau = 0.3 for both
+vocabularies, the most aggressive value allowed. False refusal at tau 0.3: app vocabulary 0 / 0 / 0.17% (LookBench
+crops / whole photos / synthetic); evaluation vocabulary 0.71% / 0.20% / 0.17%. All under the 1% rule.
+Photos: 30 were taken; one of them (IMG_4166.HEIC) turned out to be dated Oct 27, i.e. older than the
+pre-registration, so it was moved to data/not_clothing_excluded/ BEFORE the run. The test ran once on the other 29
+(taken 21:21-21:27 on Dec 1, after the pre-registration commit e04bde4 at 21:17), and the results file was
+committed right after (8c430ff).
+Results (app as shipped, evaluation/not_clothing_test.py -> results/not_clothing_test.csv):
+- non-clothing photos refused: 21/29 = 0.724 [0.552, 0.862]
+- garments wrongly refused: 1/81 = 0.012 [0.000, 0.037] (IMG_4236.HEIC, a t-shirt, read as "paper", 0.552)
+- the finger (IMG_4237): NOT refused (0.259, "furniture"); the wallet (IMG_4301): not refused (0.001)
+- success criterion (>= 80% refused, <= 1 false refusal): NOT MET (the refusal rate misses the target)
+Failure pattern: all 8 missed photos have a bag or an accessory as the app's first result (scarves, handbags x2,
+sunglasses, laptop bag, duffel bag, belts, flip flops). The app catalogue sells thousands of bags and accessories,
+and their type prompts compete with the not-clothing prompts in the same softmax, so an object that looks vaguely
+like one is read as "something we sell".
+Decision: the check stays in the app (it catches 72% of non-clothing photos, which before got five garments with no
+warning, at the cost of 1 wrong refusal in 81 garments, and the page offers "search anyway"). The threshold and
+the prompts are NOT changed on these photos; a better check needs a new pre-registration and a fresh photo set.
+The D9 numbers (Finding 46) were measured before the check existed and are unchanged.
+
+## Finding 50: recovery check (serving/recovery_check.py -> results/recovery_check.csv, Dec 1)
+App catalogue (54,178 items), photo IMG_4230.heic. 1) API running: search OK, top 5 saved. 2) API stopped: the
+request raises requests.ConnectionError, which the page catches (requests.RequestException) to show "not reachable
+right now ... search again". 3) API started again: /health answered, the same photo gave the same top 5.
+3/3 steps as expected. Replaces "checked by hand" in the reliability table.

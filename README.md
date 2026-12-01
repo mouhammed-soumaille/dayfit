@@ -19,13 +19,15 @@ The full write-up is in the final report, `report/final_report.pdf`.
   python -m evaluation.check_headline
   ```
   It recomputes the headline tables, their 95% CIs and the paired tests from the per-photo results saved in
-  git, and checks every number against the report.
+  git (including the CI of the right-kind-of-garment score against the 0.90 target), and checks every number
+  against the report.
 - **A representative case:** a street photo of a garment, with the garment marked. *Expected:* the exact item is
   first for about half of such photos (0.50 of 481 held-out photos). *Baseline:* a short typed search finds it
   first for 0.31, a classical image search for 0.12. One example is the sweater below; more are in
   `report/figures/fig18_d9_gallery.png` (my own photos, chosen by a fixed rule).
 - **A difficult case:** the whole street photo instead of the marked garment (exact item first for 0.39), and a
-  photo that is not clothing at all (my finger got five garments and no warning). See "Reliability" below.
+  photo that is not clothing at all: a pre-registered check now refuses 21 of 29 such photos (target was 80%,
+  not met), and still lets my finger through. See "Reliability" below.
 - **The evidence behind the strongest claim** ("a photo beats the search a shopper would actually type"):
   +19.9 points exact-item-first over short keyword search, 95% CI +12.1 to +28.4, on held-out photos; printed
   by the check above.
@@ -44,7 +46,9 @@ The full write-up is in the final report, `report/final_report.pdf`.
   type in the top 5 for 75% of photos (trousers often come back as track pants). The right kind of garment,
   which a menu gives for free, is in the app's top 5 for 98.5%.
 - **What doesn't work:** a learned re-ranker (+2 points, not significant) and the "not sure" message, which
-  fired on 47% of my wardrobe photos without telling good results from bad ones.
+  fired on 47% of my wardrobe photos without telling good results from bad ones. The "is this clothing?" check
+  only half-works: it refuses 21 of 29 new non-clothing photos (pre-registered target 80%, not met) and wrongly
+  refuses 1 of 81 garments; objects that look like bags or accessories get through.
 - The model was chosen before the test split was frozen, so one comparison is slightly optimistic; details
   under "How these photos were used".
 
@@ -124,8 +128,10 @@ What these show:
   matches a perfect description without the shopper having to write one".
 - **On the proposal's metric the photo alone loses to a menu.** The photo model puts the right kind of garment
   in the top 5 for 0.87 of photos; a typed category gets 0.98 and a menu 1.0. The app's group bonus (adding
-  `0.05 * P(item's group | photo)` from a zero-shot type classifier) raises this to 0.905, which meets the
-  proposal's 0.90 target on held-out photos, at no significant cost in R@1 (0.509 vs 0.511). The bonus is
+  `0.05 * P(item's group | photo)` from a zero-shot type classifier) raises this to 0.905 (95% CI 0.878 to 0.930,
+  whole clusters resampled; without the bonus 0.871 [0.841, 0.897]). So on held-out photos the point estimate
+  reaches the proposal's 0.90 target, but the interval includes values below it: the result is consistent with
+  the target, not proof that it is exceeded. No significant cost in R@1 (0.509 vs 0.511). The bonus is
   aimed at this metric fairly directly. Photo + an ideal type menu chosen by the shopper does better on both
   (0.536 / 1.0); the app has no such menu, only a *same type only* filter based on the predicted type.
 - **Fine-tuning helps a little on clean photos and a lot on blurred ones.** On clean real crops it adds +2.3
@@ -285,7 +291,8 @@ product. The app hides 809 kids' items (by the shop's gender field and by produc
 
 Uploaded photos are **never stored**. The API reads the photo straight into memory (FastAPI's usual
 `UploadFile` would write anything over 1 MB to a temporary file) and logs nothing about it.
-`tests/test_api.py` checks that a search writes no file, and in Docker the API runs on a read-only file
+`tests/test_api.py` (real model) and `tests/test_api_fresh_clone.py` (tiny fake model, runs on a fresh clone
+without any data) check that a search writes no file, and in Docker the API runs on a read-only file
 system.
 
 ## Run it
@@ -373,11 +380,13 @@ promise on real photos if it is calibrated on real photos.
 | Blurred, radius 3 / 6 | worse; "not sure" should warn | first for 0.36 / 0.12; "not sure" on only 19% at radius 6 |
 | Very dark (brightness x0.15) | worse; colour badge unreliable | first for 0.39; wrong "different colour" badge for 27-33% of true items |
 | Garment the shop doesn't sell (wallet) | out-of-catalogue warning | warning shown; never shown on the 82 garments it sells |
-| Not a garment (finger) | refuse or warn | **five garments, no warning** (open risk) |
+| No clothing at all (29 new photos: hands, food, phones, plants, keys, textiles, ...) | refuse, offer "search anyway" | refused 21/29 = 0.72 [0.55, 0.86]; the 8 misses all come back as bags or accessories (pre-registered target 0.80: **not met**) |
+| My garments (81) through the same check | not refused | 1/81 wrongly refused (a t-shirt read as paper); "search anyway" searches it |
+| Not a garment (finger, the case that motivated the check) | refuse | **still not refused** (0.26, threshold 0.30): five garments |
 | File that is not an image | refuse with a message | HTTP 400 with a message, shown on the page (`tests/test_api.py`) |
 | Photo over 10 MB | refuse with a message | HTTP 413 with a message (`tests/test_api.py`) |
-| Search service stopped while the page is open | message, then recover | "not reachable right now ... search again"; works again once the API is back (checked by hand) |
-| Repeated use (100 searches in a row, Docker) | same answers, inside 500 ms | 105/105 identical top 5; median 301 ms, slowest 360 ms, no failure |
+| Search service stopped while the page is open | message, then recover | stopped: the request fails the way the page catches (it shows "not reachable right now ... search again"); restarted: same top 5 as before (`serving/recovery_check.py`, 3/3 steps, `results/recovery_check.csv`) |
+| Repeated use (105 searches in a row, Docker: 5 warm-up + 100 timed) | same answers, inside 500 ms | same top 5 as the local app for 105/105; on the 100 timed: median 301 ms, slowest 360 ms, no failure |
 
 ## Recommendation
 
@@ -385,8 +394,9 @@ promise on real photos if it is calibrated on real photos.
   as a "search by photo" button next to its search box.
 - **When it works:** when the garment is marked (or fills the photo). That is where the acceptance condition is
   met on held-out photos: exact item first clearly more often than a short typed search (+19.9 points, CI
-  +12.1 to +28.4) **and** the right kind of garment in the top 5 for at least 0.90 (0.905). With the whole street
-  photo the second part fails (0.68).
+  +12.1 to +28.4) **and** the right kind of garment in the top 5 at the 0.90 target (0.905, CI 0.878 to 0.930:
+  consistent with the target, not shown to exceed it). With the whole street photo the second part clearly
+  fails (0.68).
 - **When to keep the current method:** a menu is better when the shopper already knows the type (always right
   vs 0.87-0.905), and typed search is as good when the shopper can describe the item in the shop's own words
   (0.49 vs 0.51). DAYFIT adds to text search and menus; it does not replace them.
@@ -399,9 +409,13 @@ promise on real photos if it is calibrated on real photos.
 
 ## Limitations
 
-- **It doesn't notice when a photo shows no garment at all.** An accidental photo of my finger in D9 got
-  blazers and shirts back, with no "not sure" and no out-of-catalogue warning; the warning only knows clothing
-  the shop doesn't sell.
+- **It only partly notices when a photo shows no garment at all.** An accidental photo of my finger in D9 got
+  blazers and shirts back. I added a zero-shot "not clothing" check (threshold set on clothing photos only) and
+  tested it once on 29 new photos: it refuses 72% of them, below the pre-registered 80%, and still misses the
+  finger. Its misses are objects that look like bags or accessories, which the app's catalogue sells. A better
+  check would need a new set of test photos; I did not re-tune it on these. The D9 numbers above were measured
+  before the check existed; with it, 1 of the 81 garments would have been refused (and searchable with
+  "search anyway").
 - The app can only return what the catalogue sells, so for many photos the best answer is "similar", not
   "the same". The exact item comes first about half the time on real crops, 39% on whole photos.
 - The real-photo test is one benchmark (LookBench street photos, 981 photos, 621 independent groups); the
@@ -440,7 +454,8 @@ training/     fine-tuning (contrastive, same-type or random batches)
 evaluation/   metrics, bootstrap tests, LookBench (official corpus, whole photos, bad photos), baselines,
               re-ranker, conformal methods, analyses, own-photo test (D9)
 serving/      search engine, calibration, badges, colour check, API, Streamlit page, latency
-tests/        unit tests (metrics, statistics, conformal) and API tests
+tests/        unit tests (metrics, statistics, conformal), API tests on the real model, and API tests with a
+              fake model that run on a fresh clone (privacy, refusals)
 results/      saved result tables (CSV)
 report/       results log and figures
 ```
@@ -454,7 +469,8 @@ on the shop's items, the keyword and classical baselines, and the D9 rows), whic
 What is **not** in git (too big, or licensed): the datasets, their images, the fine-tuned checkpoint and the
 saved indexes. Everything below regenerates them. `tests/test_api.py` needs the evaluation catalogue, the
 checkpoint and the saved synthetic results; on a fresh clone `python -m pytest` skips it and runs the other
-tests.
+tests, including `tests/test_api_fresh_clone.py`, which runs the same API code (upload handling, privacy,
+refusals) with a tiny fake model and catalogue.
 
 1. **Data.**
    - Kaggle "Fashion Product Images (Small)": unpack `styles.csv` and `images/` into `data/raw/`.
@@ -523,7 +539,9 @@ catalogue only). Pretrained models: Marqo FashionSigLIP, FashionCLIP and DINOv2.
 
 ## Contributions
 
-I designed every experiment and made every decision. Claude (an AI assistant) helped write the code, which I
+The project was registered for a team of two, with Wassim Shams. Every commit, experiment and section of
+the report in this repository is mine (the git history has a single author). I designed every experiment and
+made every decision. Claude (an AI assistant) helped write the code, which I
 reviewed; annotated the manual label check first, which I then reviewed row by row (Finding 20); and helped
 format tables, find references and edit the report.
 

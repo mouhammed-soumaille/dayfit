@@ -11,6 +11,7 @@ Inputs (all in git):
     results/perquery/*_image_dedup.csv                  photo models, the shop's 3,278 items only
     results/perquery/keyword_baseline.csv               keyword search (BM25), every photo
     results/perquery/classical_baseline.csv             classical image search, test photos
+    results/perquery/{base,groupbonus}_lookbench_test.csv  group P@5 without / with the group bonus (test half)
     results/d9_app.csv, results/d9_types.csv            my own wardrobe (D9), one row per photo
 
 Tolerance: the report rounds to 3 decimals, so a recomputed mean must be within 0.0005 of the
@@ -87,6 +88,20 @@ def main():
     for name, a, b in comparisons:
         diff, low, high, p = cluster_bootstrap(a, b, clusters)
         print(f"  {name:45s} {100 * diff:+5.1f} points  [{100 * low:+.1f}, {100 * high:+.1f}]  p = {p:.3f}")
+
+    # acceptance condition part (b): right kind of garment in the top 5 >= 0.90 (the proposal's target).
+    # The number alone (0.905) is not enough: its CI resamples whole clusters, like the comparisons above.
+    print("\nRight kind of garment in the top 5 (group P@5, shop items only, test half, cluster bootstrap):")
+    gp5 = [("fine-tuned, plain similarity", "base", 0.871),
+           ("fine-tuned + group bonus (the app's ranking)", "groupbonus", 0.905)]
+    for name, run, written in gp5:
+        values = column(f"results/perquery/{run}_lookbench_test.csv", "gp5", ids)
+        mean, low, high, _ = cluster_bootstrap(values, np.zeros_like(values), clusters)
+        ok = abs(mean - written) <= TOLERANCE
+        problems += not ok
+        below = "includes values below 0.90" if low < 0.90 else "entirely above 0.90"
+        print(f"  {name:45s} {len(values):4d} {mean:6.3f}  [{low:.3f}, {high:.3f}]   report {written:.3f}"
+              f"  {'OK' if ok else 'MISMATCH'}  (CI {below})")
 
     # my own wardrobe (D9)
     print("\nOwn wardrobe (D9):")
