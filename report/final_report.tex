@@ -212,7 +212,13 @@ p-values are corrected for multiple tests (Holm~\cite{holm}).
 \textbf{What the test half can and cannot show.} I chose the app's model (fine-tuned with random batches, over the pretrained model and an ensemble) using
 \emph{all} 981 LookBench photos, before I froze the development/test split. So the test half is clean for
 everything decided afterwards (the ranking bonus, the re-ranker, the baselines), but not for the choice of
-the model itself: the fine-tuned vs pretrained comparison is slightly optimistic. The main comparison, a
+the model itself: the fine-tuned vs pretrained comparison is slightly optimistic. I checked whether this leak
+changed the choice by replaying the original rule (one fast model that beats the pretrained one on both metrics
+and ties the two-model ensembles at half the latency) on the 500 development photos alone, with the cluster
+bootstrap: it picks the same model (against the pretrained model, exact item first $+4.4$ and same-type P@5
+$+2.3$ points, both $p<0.001$; against hard batches, exact item first tied and P@5 $+3.3$; against both
+ensembles, no significant difference in exact item first). So the choice does not depend on the test photos;
+what may be inflated is the size of the fine-tuning gain ($+4.4$ on development against $+2.2$ on test). The main comparison, a
 photo against the shopper's alternatives, does not depend on that choice: the \emph{pretrained} model, which was
 never chosen on these photos, already beats them on the test half (exact item first 0.476 against 0.123 for the
 classical image search on the official corpus, and 0.489 against 0.312 for the short typed search on the shop's
@@ -522,7 +528,7 @@ this demo cannot be deployed commercially with these images.
 \textbf{Limitations of the evidence.}
 \begin{itemize}
 \item One real-photo benchmark (LookBench), with confidence intervals of about $\pm$4--5 points, and a model
-  chosen before its split was frozen.
+  chosen before its split was frozen (replaying the choice on the development half alone picks the same model).
 \item The app as shipped was measured only on my own wardrobe: one person, one session, mostly tops, no
   dresses or bags, garments on a plain surface.
 \item ``Similar'' is only measured as ``same kind of garment''. Whether the top 5 actually look alike was not

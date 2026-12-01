@@ -1442,3 +1442,19 @@ App catalogue (54,178 items), photo IMG_4230.heic. 1) API running: search OK, to
 request raises requests.ConnectionError, which the page catches (requests.RequestException) to show "not reachable
 right now ... search again". 3) API started again: /health answered, the same photo gave the same top 5.
 3/3 steps as expected. Replaces "checked by hand" in the reliability table.
+
+## Finding 51: does the model choice depend on the test photos? (Dec 1, post-hoc, from saved per-photo files)
+The model (finetuned_random) was chosen on all 981 LookBench photos (Finding 7) before the split existed, so the
+test half is not clean for that choice. Check: replay Finding 7's rule on the 500 DEV photos only, shop items only
+(dedup protocol), paired cluster bootstrap (2,000 resamples, seed 0). Rule: one 14 ms model that beats the
+pretrained model on both R@1 and P@5 and ties the 28 ms ensembles.
+finetuned_random minus ..., dev half:
+- fashion_siglip: R@1 +4.4 [+1.7, +7.2] p<0.001; P@5 +2.3 [+0.9, +3.8] p<0.001  -> better on both
+- finetuned (hard batches): R@1 -0.2 [-1.2, +0.8] p=0.82; P@5 +3.3 [+2.3, +4.4] p<0.001 -> same R@1, better P@5
+- ensemble_mv (28 ms): R@1 +2.4 [-0.6, +5.6] p=0.15; P@5 +1.5 [-0.0, +3.2] p=0.06 -> tie
+- ensemble_ft_mv (28 ms, built on the hard-batch model): R@1 -1.2 [-4.3, +1.9] p=0.50; P@5 +2.0 [+0.7, +3.3] p=0.003
+So the rule picks finetuned_random on dev alone: the leak did not change the choice. What it may inflate is the
+size of the gain: vs pretrained R@1 +4.4 on dev, +2.3 on test (shop items). For the record, on the test half
+ensemble_ft_mv has a higher R@1 than finetuned_random (+2.7, p=0.03) at twice the latency; it was not
+considered after Finding 7 because the rule prefers one 14 ms model. Descriptive and post-hoc: nothing changes
+in the app.

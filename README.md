@@ -49,8 +49,9 @@ The full write-up is in the final report, `report/final_report.pdf`.
   fired on 47% of my wardrobe photos without telling good results from bad ones. The "is this clothing?" check
   only half-works: it refuses 21 of 29 new non-clothing photos (pre-registered target 80%, not met) and wrongly
   refuses 1 of 81 garments; objects that look like bags or accessories get through.
-- The model was chosen before the test split was frozen, so one comparison is slightly optimistic; details
-  under "How these photos were used".
+- The model was chosen before the test split was frozen, so one comparison is slightly optimistic. Replaying
+  the same choice rule on the dev half alone picks the same model (Finding 51); details under "How these photos
+  were used".
 
 **Who it is for.** The user is an online shopper; the system would run as a "search by photo" feature on
 one shop's site, so it can only suggest what that shop sells. **How it is done today:** on a shop's own
@@ -75,7 +76,12 @@ same-type batches, the pretrained model or an ensemble) on **all 981** LookBench
 split. So the test half is clean for everything decided after the split (the group bonus,
 DINOv2 and colour fusion, the re-ranker, the classical and keyword baselines): each was tuned on the dev half
 only and run once on the test half. It is **not** clean for the choice of the model itself, so the fine-tuned
-vs pretrained comparison below is slightly optimistic. The final untouched check is my own photos (D9), with
+vs pretrained comparison below is slightly optimistic. **Did that leak change the choice?** I replayed the
+original rule (one fast model that beats the pretrained one on both metrics and ties the two-model ensembles
+at half the latency) on the 500 dev photos alone, with the same cluster bootstrap: it picks the same model
+(vs pretrained R@1 +4.4, P@5 +2.3, both p < 0.001; vs hard batches R@1 tied, P@5 +3.3; vs both ensembles no
+significant R@1 difference). So the choice does not depend on the test photos; only the size of the
+fine-tuning gain may be inflated (dev +4.4 against test +2.2, shop items only). Finding 51. The final untouched check is my own photos (D9), with
 rules fixed before any photo was taken, run once on Nov 23 (results below the bad-photo table).
 
 Two questions, two metrics:
