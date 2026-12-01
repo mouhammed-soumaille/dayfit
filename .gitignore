@@ -79,3 +79,9 @@ report/progress_report_*.pdf
 data/not_clothing/
 !results/recovery_check.csv
 data/not_clothing_excluded/
+presentation/*.aux
+presentation/*.log
+presentation/*.nav
+presentation/*.snm
+presentation/*.toc
+presentation/*.out

@@ -545,8 +545,7 @@ catalogue only). Pretrained models: Marqo FashionSigLIP, FashionCLIP and DINOv2.
 
 ## Contributions
 
-The project was registered for a team of two, with Wassim Shams. Every commit, experiment and section of
-the report in this repository is mine. I designed every experiment and
+I designed every experiment and
 made every decision. Claude (an AI assistant) helped write the code, which I
 reviewed and helped
 format tables, find references and edit the report.
