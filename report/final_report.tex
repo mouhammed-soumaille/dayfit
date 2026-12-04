@@ -230,7 +230,7 @@ and ties the two-model ensembles at half the latency) on the 500 development pho
 bootstrap: it picks the same model (against the pretrained model, exact item first $+4.4$ and same-type P@5
 $+2.3$ points, both $p<0.001$; against hard batches, exact item first tied and P@5 $+3.3$; against both
 ensembles, no significant difference in exact item first). So the choice does not depend on the test photos;
-what may be inflated is the size of the fine-tuning gain ($+4.4$ on development against $+2.2$ on test). The main comparison, a
+what may be inflated is the size of the fine-tuning gain ($+4.4$ on development against $+2.3$ on test). The main comparison, a
 photo against the shopper's alternatives, does not depend on that choice: the \emph{pretrained} model, which was
 never chosen on these photos, already beats them on the test half (exact item first 0.476 against 0.123 for the
 classical image search on the official corpus, and 0.489 against 0.312 for the short typed search on the shop's
@@ -290,7 +290,7 @@ exact-item-first and 0.688 exact-item-in-top-5; the colour histogram 0.081 and t
 
 \textbf{Acceptance condition (Section~1).} With the garment marked, both parts hold on the 481 held-out
 photos, the second only at the margin: (a) the photo finds the exact item first 19.9 points more often than the short typed search (0.511 vs
-0.312, 95\% CI +12.1 to +28.4, paired cluster bootstrap), and (b) the app's ranking puts the right kind of
+0.312, i.e.\ 246 against about 150 of the 481 photos, 95\% CI +12.1 to +28.4, paired cluster bootstrap), and (b) the app's ranking puts the right kind of
 garment in the top 5 for 0.905 of photos, whose 95\% CI (0.878 to 0.930) includes values below 0.90, so (b)
 is consistent with the target rather than shown to exceed it. With the whole photo, (b) clearly fails (0.68 without the bonus, which was not measured on whole photos; next section). So DAYFIT is worth
 using \emph{when the shopper marks the garment}; Section~\ref{sec:recommendation} turns this into a recommendation.

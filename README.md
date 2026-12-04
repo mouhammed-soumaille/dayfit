@@ -13,7 +13,8 @@ The full write-up is in the final report, `report/final_report.pdf`.
 
 **Demo video (29 s):** [demo/dayfit_demo.mp4](demo/dayfit_demo.mp4), the app running locally on the
 54,178-item catalogue. 0:00 upload a phone photo of a t-shirt (from Mouhammed's wardrobe, not in the catalogue);
-0:12 the top 5 for the whole photo, all t-shirts in close blues, with type and colour badges and the search time;
+0:12 the top 5 for the whole photo, all t-shirts in close blues, with type and colour badges and the search time
+(677 ms for this first search, which includes warm-up; the later searches in the video take 160-176 ms);
 0:15 the garment marked with the crop sliders, and the results update.
 
 - **Who has the problem:** an online shopper who saw a garment but can't describe it well enough for a shop's
@@ -34,7 +35,8 @@ The full write-up is in the final report, `report/final_report.pdf`.
   photo that is not clothing at all: a pre-registered check now refuses 21 of 29 such photos (target was 80%,
   not met), and still lets a finger through. See "Reliability" below.
 - **The evidence behind the strongest claim** ("a photo beats the search a shopper would actually type"):
-  +19.9 points exact-item-first over short keyword search, 95% CI +12.1 to +28.4, on held-out photos; printed
+  +19.9 points exact-item-first over short keyword search (246 of 481 held-out photos for the photo, about 150
+  of 481 for typing, averaged over tie orders), 95% CI +12.1 to +28.4; printed
   by the check above.
 - **When it is worth using:** see "Recommendation" below.
 
@@ -49,7 +51,7 @@ The full write-up is in the final report, `report/final_report.pdf`.
 | 5. Data and test validity | `data/lookbench/real_streetlook/split.csv`; duplicates (F15), label groups (F19), manual check (F20), clustered photos (F21), model-choice leak replayed on dev (F51, `python -m evaluation.model_choice_dev`); whole photos as the point-of-use check (F37, F52) |
 | 6. Measured user outcome | `python -m evaluation.check_headline` (recomputes every headline number, CI and paired test); Findings 48, 52 |
 | 7. Failure analysis | "Where it fails" below; Findings 16, 17, 31, 49; `report/figures/fig10_*` |
-| 8. Approved constraint | Bad photos and the operating limit (F40, "The app's real setting" below); latency (F45, F47) |
+| 8. Approved constraints (proposal) | Imperfect phone photos: tested with real photos under fixed damage (F40); operating limit: useful up to moderate blur and darkness, not under heavy blur ("The app's real setting" below). Response time: 301 ms median in Docker against the 500 ms budget (F45, F47) |
 | 9. Responsible ML | Report §8; "Privacy" below; `tests/test_api_fresh_clone.py` |
 | 10. Working application | Demo video (`demo/dayfit_demo.mp4`, top of "Start here"); "Run it" below; `report/figures/demo_*.png`, `fig12_app_screenshot.png` |
 | 11. End-to-end reliability | "Reliability" below; Findings 49, 50; `serving/recovery_check.py` |
@@ -110,7 +112,7 @@ original rule (one fast model that beats the pretrained one on both metrics and 
 at half the latency) on the 500 dev photos alone, with the same cluster bootstrap: it picks the same model
 (vs pretrained R@1 +4.4, P@5 +2.3, both p < 0.001; vs hard batches R@1 tied, P@5 +3.3; vs both ensembles no
 significant R@1 difference). So the choice does not depend on the test photos; only the size of the
-fine-tuning gain may be inflated (dev +4.4 against test +2.2, shop items only). Finding 51. **Point of use.** LookBench photos are hand-drawn crops, which a shopper only sends if they mark the garment,
+fine-tuning gain may be inflated (dev +4.4 against test +2.3, shop items only). Finding 51. **Point of use.** LookBench photos are hand-drawn crops, which a shopper only sends if they mark the garment,
 so every main result is also reported for the whole photo (Findings 37, 52), and the own-wardrobe test used whole,
 unedited phone photos, exactly what a shopper sends. The final untouched check is the set of photos from Mouhammed's wardrobe (D9), with
 rules fixed before any photo was taken, run once on Nov 23 (results below the bad-photo table).

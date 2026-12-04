@@ -95,3 +95,6 @@ demo/_frames_tmp/
 !results/perquery/finetuned_lookbench_real_streetlook_image_dedup.csv
 !results/perquery/ensemble_mv_lookbench_real_streetlook_image_dedup.csv
 !results/perquery/ensemble_ft_mv_lookbench_real_streetlook_image_dedup.csv
+
+# speaker notes stay local
+presentation/*_with_notes.pptx
