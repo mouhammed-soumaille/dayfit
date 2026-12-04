@@ -9,6 +9,7 @@ Inputs (all in git):
     data/lookbench/real_streetlook/split.csv            which photos are dev / test, and their cluster
     results/perquery/*_full.csv                         photo model, official 61,553-image corpus
     results/perquery/*_image_dedup.csv                  photo models, the shop's 3,278 items only
+    results/perquery/finetuned_random_*_raw_image_dedup.csv  whole photo, the shop's 3,278 items (Finding 52)
     results/perquery/keyword_baseline.csv               keyword search (BM25), every photo
     results/perquery/classical_baseline.csv             classical image search, test photos
     results/perquery/{base,groupbonus}_lookbench_test.csv  group P@5 without / with the group bonus (test half)
@@ -63,7 +64,10 @@ def main():
     rows += [("Shop items only: photo, fine-tuned (R@1)", photo_gallery, 0.511),
              ("Shop items only: keyword search, short (R@1)", keywords["keywords_basic_hit1"].to_numpy(float), 0.312),
              ("Shop items only: keyword search, idealised (R@1)", keywords["keywords_detailed_hit1"].to_numpy(float), 0.486),
-             ("Shop items only: photo, pretrained (R@1)", pretrained_gallery, 0.489)]
+             ("Shop items only: photo, pretrained (R@1)", pretrained_gallery, 0.489),
+             ("Shop items only: whole photo, fine-tuned (R@1)",
+              column("results/perquery/finetuned_random_lookbench_real_streetlook_raw_image_dedup.csv", "hit1", ids),
+              0.407)]
 
     problems = 0
     print(f"{'result':55s} {'n':>4s} {'value':>6s}  {'95% CI':16s} {'report':>6s}")
@@ -84,7 +88,10 @@ def main():
                    # the pretrained model was never chosen on these photos, so these two do not depend on
                    # the model choice made before the split (report, Section 4)
                    ("pretrained - classical image search", rows[2][1], rows[4][1]),
-                   ("pretrained - keyword search, short", pretrained_gallery, rows[6][1])]
+                   ("pretrained - keyword search, short", pretrained_gallery, rows[6][1]),
+                   # Finding 52: the app's default input (whole photo) against typing, same 3,278 items
+                   ("whole photo - keyword search, short", rows[9][1], rows[6][1]),
+                   ("whole photo - keyword search, idealised", rows[9][1], rows[7][1])]
     for name, a, b in comparisons:
         diff, low, high, p = cluster_bootstrap(a, b, clusters)
         print(f"  {name:45s} {100 * diff:+5.1f} points  [{100 * low:+.1f}, {100 * high:+.1f}]  p = {p:.3f}")

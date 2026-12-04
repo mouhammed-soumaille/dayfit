@@ -1458,3 +1458,15 @@ size of the gain: vs pretrained R@1 +4.4 on dev, +2.3 on test (shop items). For 
 ensemble_ft_mv has a higher R@1 than finetuned_random (+2.7, p=0.03) at twice the latency; it was not
 considered after Finding 7 because the rule prefers one 14 ms model. Descriptive and post-hoc: nothing changes
 in the app.
+
+## Finding 52: whole photo vs typed search (Dec 4, post-hoc, from saved per-photo files, no tuning)
+Question: the acceptance condition (a) was checked with the garment marked, but the app's default input is the whole
+photo. Does the whole photo still beat a short typed search? Test half (481 photos, 301 clusters), paired cluster
+bootstrap (2,000 resamples, seed 0), the same 3,278 shop items for both (whole photo:
+results/perquery/finetuned_random_lookbench_real_streetlook_raw_image_dedup.csv; keywords: Finding 41).
+- whole photo R@1 0.407 vs short keywords 0.312: +9.5 [+1.9, +17.7], p = 0.007
+- whole photo vs idealised keywords 0.486: -7.9 [-14.8, -0.7], p = 0.033
+- (against the official 61,553-image corpus, whole photo 0.391: +7.9 [+0.6, +15.6] vs short; conservative for the
+  photo, since the keywords search only the 3,278 items)
+So (a) also holds for whole photos, but narrowly; marking the garment (+19.9) is what makes the gain clear.
+evaluation/check_headline.py now recomputes the matched numbers. Descriptive and post-hoc: nothing changes in the app.

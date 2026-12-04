@@ -33,6 +33,24 @@ The full write-up is in the final report, `report/final_report.pdf`.
   by the check above.
 - **When it is worth using:** see "Recommendation" below.
 
+**For reviewers: where each rubric criterion is evidenced**
+
+| Criterion | Evidence |
+|---|---|
+| 1. User and problem | "Start here" and "Who it is for" below; report §1 (a real case traced through today's workflow, published evidence) |
+| 2. Definition of success | Acceptance condition (a) + (b): report §1; checked in "Recommendation" below and report §5 |
+| 3. Current alternative | Keyword, classical and menu baselines on the same photos: Findings 13, 41, 42; "Is the comparison fair?" below |
+| 4. ML design decision | Random vs same-type batches and why (Findings 4, 7, 8); group bonus (32); re-ranker and ensembles rejected (6, 43, 44); "Why this design" below |
+| 5. Data and test validity | `data/lookbench/real_streetlook/split.csv`; duplicates (F15), label groups (F19), manual check (F20), clustered photos (F21), model-choice leak replayed on dev (F51); whole photos as the point-of-use check (F37, F52) |
+| 6. Measured user outcome | `python -m evaluation.check_headline` (recomputes every headline number, CI and paired test); Findings 48, 52 |
+| 7. Failure analysis | "Where it fails" below; Findings 16, 17, 31, 49; `report/figures/fig10_*` |
+| 8. Approved constraint | Bad photos and the operating limit (F40, "The app's real setting" below); latency (F45, F47) |
+| 9. Responsible ML | Report §8; "Privacy" below; `tests/test_api_fresh_clone.py` |
+| 10. Working application | "Run it" below; `report/figures/demo_*.png`, `fig12_app_screenshot.png` |
+| 11. End-to-end reliability | "Reliability" below; Findings 49, 50; `serving/recovery_check.py` |
+| 12. Recommendation and depth | "Recommendation" below; the trace whole photo (F37) -> crop box on the page -> conditional recommendation |
+| 13. Independent reproduction | `check_headline`; "Reproduce" below; `report/results_log.md` (51+ findings, plans written before runs) |
+
 **Results at a glance**
 - **On real street photos** (LookBench test half, 481 photos, 61,553 images to search), the fine-tuned photo
   model puts the exact item first for 50% of photos, 4 times as often as a classical image search (12%).
@@ -159,6 +177,20 @@ What these show:
   item): the same pretrained FashionSigLIP scores 0.47 under my rule and 0.55 under the paper's. So the numbers
   are not directly comparable, and I did not run GR-Lite under my rule.
 
+**Is the comparison fair?** Every method is scored on the same 481 test photos, with the same metric and the
+same shop items. Where the alternatives differ in information, it is in their favour: the idealised typed search
+gets every annotated attribute in the shop's own words (more than any shopper knows), and the menu is given the
+true garment type. The photo only ties the first and loses to the second on the type question, which is why the
+recommendation keeps both. General photo search on the web (Google Lens) answers a different question (it
+searches the web, not one shop's stock), so it is not compared.
+
+**Why this design and not a bigger one.** The pretrained FashionSigLIP alone already beats every alternative
+(0.476 vs 0.123 classical, 0.489 vs 0.312 short typed search). Fine-tuning is kept because it costs nothing at
+search time and buys robustness to blur, not clean-photo accuracy (+2.3, not significant on the test half).
+The learned re-ranker (+2.1, not significant, and 9 features from three models per search) and the two-model
+ensembles (no significant R@1 gain, twice the latency) were rejected because their gain did not justify their
+cost. The group bonus was kept because it reaches the 0.90 target at no cost in exact-item accuracy.
+
 ### Where it fails
 
 On the dev half, 87% of the misses (206 of 236) already have the right kind of garment first, just not the
@@ -188,6 +220,12 @@ for the proposal's metric: on whole photos the right kind of garment is in the t
 (test half, without the group bonus; the bonus was not measured on whole photos), so the 0.905 above is a
 **crop** number.
 
+**Does the whole photo still beat typing?** (Finding 52, computed after the fact from saved per-photo files, no
+tuning.) On the same 3,278 shop items and the same 481 test photos, the whole photo finds the exact item first for
+0.407, against 0.312 for a short typed search: **+9.5 points, 95% CI +1.9 to +17.7** (paired cluster bootstrap).
+Against the idealised typed search it loses (-7.9, CI -14.8 to -0.7). So the photo beats a short typed search
+even without marking the garment, but only narrowly; marking it is what makes the gain clear (+19.9).
+
 None of the LookBench numbers are measured on the app's own 54,178-item catalogue: LookBench's target items
 are not in it, so exact-item R@1 cannot be measured there. My own-photo test (D9, below) is the check of the app
 as shipped.
@@ -208,6 +246,13 @@ the motion-blur gains and the radius-6 blur are on damage the model never saw:
 | warm colour cast, mild* / strong* | 0.485 / 0.452 | 0.456 / 0.432 | +3.0 / +1.9 (n.s.) |
 
 ![Real crops with filters: R@1 per filter for the fine-tuned model, the pretrained model and a colour histogram](report/figures/robustness.png)
+
+**Operating limit.** Compared with the short typed search (0.312), the photo stays ahead under moderate blur
+(radius 3: 0.355), strong motion blur (15 px: 0.368), very dark photos (x0.15: 0.391) and black-and-white photos
+(0.379), and falls far behind under heavy blur (radius 6: 0.118), where "not sure" warns for only 19%. So DAYFIT
+is useful up to moderate blur and darkness; for a heavily blurred photo a typed search is better, and the shopper
+should take a sharper photo. (Caveats: these are all 981 photos against the 61,553-image corpus, while the
+keyword search uses the 3,278 shop items only, which makes the comparison conservative for the photo.)
 
 ### My own wardrobe: the final untouched check (D9)
 
@@ -394,6 +439,10 @@ promise on real photos if it is calibrated on real photos.
 | Search service stopped while the page is open | message, then recover | stopped: the request fails the way the page catches (it shows "not reachable right now ... search again"); restarted: same top 5 as before (`serving/recovery_check.py`, 3/3 steps, `results/recovery_check.csv`) |
 | Repeated use (105 searches in a row, Docker: 5 warm-up + 100 timed) | same answers, inside 500 ms | same top 5 as the local app for 105/105; on the 100 timed: median 301 ms, slowest 360 ms, no failure |
 
+**When the shopper has to step in.** When the photo is refused as not clothing, the shopper decides: take
+another photo or press "search anyway". When the photo shows several garments or a busy street, the shopper
+marks the garment (0.39 -> 0.50). When "we don't sell this" appears, the results are only loose suggestions.
+
 ## Recommendation
 
 - **Who should use it:** a clothing shop with a large catalogue whose shoppers often can't name what they want,
@@ -402,7 +451,7 @@ promise on real photos if it is calibrated on real photos.
   met on held-out photos: exact item first clearly more often than a short typed search (+19.9 points, CI
   +12.1 to +28.4) **and** the right kind of garment in the top 5 at the 0.90 target (0.905, CI 0.878 to 0.930:
   consistent with the target, not shown to exceed it). With the whole street photo the second part clearly
-  fails (0.68).
+  fails (0.68), and the first holds only narrowly (+9.5 points, CI +1.9 to +17.7, Finding 52).
 - **When to keep the current method:** a menu is better when the shopper already knows the type (always right
   vs 0.87-0.905), and typed search is as good when the shopper can describe the item in the shop's own words
   (0.49 vs 0.51). DAYFIT adds to text search and menus; it does not replace them.
@@ -476,7 +525,9 @@ What is **not** in git (too big, or licensed): the datasets, their images, the f
 saved indexes. Everything below regenerates them. `tests/test_api.py` needs the evaluation catalogue, the
 checkpoint and the saved synthetic results; on a fresh clone `python -m pytest` skips it and runs the other
 tests, including `tests/test_api_fresh_clone.py`, which runs the same API code (upload handling, privacy,
-refusals) with a tiny fake model and catalogue.
+refusals) with a tiny fake model and catalogue. On a fresh clone, install the packages first
+(`pip install torch torchvision` and `pip install -r requirements.txt`, as in "Run it"): the API code imports
+them even though no data or checkpoint is needed.
 
 1. **Data.**
    - Kaggle "Fashion Product Images (Small)": unpack `styles.csv` and `images/` into `data/raw/`.

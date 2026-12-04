@@ -307,7 +307,11 @@ fine-tuning adds about 2--3.}
 
 Exact item first drops from \textbf{0.50} to \textbf{0.39} with the whole photo, and ``right kind of garment''
 drops from 0.87 to 0.68. So the app now recommends marking the garment, and the 0.905 above should be read as
-a number for marked garments.
+a number for marked garments. Does the whole photo still beat typing? On the same 3,278 shop items and 481 test
+photos, the whole photo finds the exact item first for 0.407 against 0.312 for the short typed search:
+$+9.5$ points (95\% CI $+1.9$ to $+17.7$, paired cluster bootstrap; computed afterwards from the saved per-photo
+results, no tuning). Against the idealised typed search it loses ($-7.9$, CI $-14.8$ to $-0.7$). So the photo
+beats a short typed search even unmarked, but only narrowly; marking the garment is what makes the gain clear.
 
 \textbf{Bad photos.} I applied fixed filters (blur, motion blur, darkness, black-and-white, coloured light) to
 all 981 real crops. On blurred photos fine-tuning adds \textbf{+6 to +21 points} over the pretrained model.
@@ -317,6 +321,12 @@ fine-tuning but not a held-out one. Second, Gaussian blur (up to radius 3) was p
 augmentation, so only the motion-blur gains (+6 to +12 points) and the strongest Gaussian blur (+10) are on
 damage the model never saw in training. For colour changes it never saw, it adds nothing beyond its
 clean-photo gain. Very strong blur breaks every model (exact item first 0.12).
+\textbf{Operating limit.} Compared with the short typed search (0.312), the photo stays ahead under moderate
+blur (radius 3: 0.355), strong motion blur (0.368), very dark photos (0.391) and black-and-white photos (0.379),
+and falls far behind under heavy blur (radius 6: 0.118), where ``not sure'' warns for only 19\%. So DAYFIT is
+useful up to moderate blur and darkness; for a heavily blurred photo typing is better, and the shopper should
+take a sharper photo. (These are all 981 photos against the 61,553-image corpus, while typing searches only the
+3,278 shop items, so the comparison is conservative for the photo.)
 
 \begin{figure}[!htbp]
 \centering
