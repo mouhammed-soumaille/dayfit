@@ -16,8 +16,6 @@ The full write-up is in the final report, `report/final_report.pdf`.
 0:12 the top 5 for the whole photo, all t-shirts in close blues, with type and colour badges and the search time;
 0:15 the garment marked with the crop sliders, and the results update.
 
-[![Demo: a phone photo of a t-shirt and the app's top 5](demo/dayfit_demo_poster.jpg)](demo/dayfit_demo.mp4)
-
 - **Who has the problem:** an online shopper who saw a garment but can't describe it well enough for a shop's
   search box. DAYFIT lets them search the shop's catalogue with the photo instead.
 - **Check the main result yourself (seconds, no data, model or GPU):**
@@ -48,7 +46,7 @@ The full write-up is in the final report, `report/final_report.pdf`.
 | 2. Definition of success | Acceptance condition (a) + (b): report §1; checked in "Recommendation" below and report §5 |
 | 3. Current alternative | Keyword, classical and menu baselines on the same photos: Findings 13, 41, 42; "Is the comparison fair?" below |
 | 4. ML design decision | Random vs same-type batches and why (Findings 4, 7, 8); group bonus (32); re-ranker and ensembles rejected (6, 43, 44); "Why this design" below |
-| 5. Data and test validity | `data/lookbench/real_streetlook/split.csv`; duplicates (F15), label groups (F19), manual check (F20), clustered photos (F21), model-choice leak replayed on dev (F51); whole photos as the point-of-use check (F37, F52) |
+| 5. Data and test validity | `data/lookbench/real_streetlook/split.csv`; duplicates (F15), label groups (F19), manual check (F20), clustered photos (F21), model-choice leak replayed on dev (F51, `python -m evaluation.model_choice_dev`); whole photos as the point-of-use check (F37, F52) |
 | 6. Measured user outcome | `python -m evaluation.check_headline` (recomputes every headline number, CI and paired test); Findings 48, 52 |
 | 7. Failure analysis | "Where it fails" below; Findings 16, 17, 31, 49; `report/figures/fig10_*` |
 | 8. Approved constraint | Bad photos and the operating limit (F40, "The app's real setting" below); latency (F45, F47) |
@@ -56,7 +54,7 @@ The full write-up is in the final report, `report/final_report.pdf`.
 | 10. Working application | Demo video (`demo/dayfit_demo.mp4`, top of "Start here"); "Run it" below; `report/figures/demo_*.png`, `fig12_app_screenshot.png` |
 | 11. End-to-end reliability | "Reliability" below; Findings 49, 50; `serving/recovery_check.py` |
 | 12. Recommendation and depth | "Recommendation" below; the trace whole photo (F37) -> crop box on the page -> conditional recommendation |
-| 13. Independent reproduction | `check_headline`; "Reproduce" below; `report/results_log.md` (51+ findings, plans written before runs) |
+| 13. Independent reproduction | `check_headline`; "Reproduce" below; `report/results_log.md` (52 findings, plans written before runs) |
 
 **Results at a glance**
 - **On real street photos** (LookBench test half, 481 photos, 61,553 images to search), the fine-tuned photo
@@ -527,6 +525,7 @@ marks the garment (0.39 -> 0.50). When "we don't sell this" appears, the results
 
 ```
 data_prep/    build the catalogues (evaluation, app, H&M), synthetic phone photos, app clean-up
+common/       shared interfaces
 retrieval/    colour histogram, CLIP / FashionSigLIP retrievers, ensembles
 training/     fine-tuning (contrastive, same-type or random batches)
 evaluation/   metrics, bootstrap tests, LookBench (official corpus, whole photos, bad photos), baselines,
@@ -534,8 +533,10 @@ evaluation/   metrics, bootstrap tests, LookBench (official corpus, whole photos
 serving/      search engine, calibration, badges, colour check, API, Streamlit page, latency
 tests/        unit tests (metrics, statistics, conformal), API tests on the real model, and API tests with a
               fake model that run on a fresh clone (privacy, refusals)
-results/      saved result tables (CSV)
-report/       results log and figures
+results/      saved result tables (CSV); results/perquery/: per-photo results behind the headline numbers
+report/       final report, results log (lab notebook) and figures
+presentation/ final presentation (PowerPoint)
+demo/         demo video
 ```
 
 ## Reproduce
@@ -608,6 +609,30 @@ python -m evaluation.rerank_model
 python -m evaluation.rerank_studio
 python -m evaluation.check_headline
 python -m pytest
+```
+
+4. **The batch ablation and the model choice** (the hard-batch model and the ensembles, Findings 4-7 and 51):
+
+```
+python -m training.finetune --hard_batches 1 --out models/finetuned.pt --log models/finetune_log.csv
+python -m evaluation.run_lookbench --subset real_streetlook --method finetuned
+python -m evaluation.run_lookbench --subset real_streetlook --method ensemble_mv
+python -m evaluation.run_lookbench --subset real_streetlook --method ensemble_ft_mv
+python -m evaluation.cluster_bootstrap
+python -m evaluation.model_choice_dev
+```
+
+5. **App checks and the final tests** (the two marked *once* refuse to run again; they need your own photos in
+   `data/real_photos/` and `data/not_clothing/`, which are never committed):
+
+```
+DAYFIT_DEVICE=cpu DAYFIT_CATALOG=app DAYFIT_TYPE_MODEL=on python -m serving.latency_cpu
+python -m serving.latency                                    (with docker compose up running)
+python -m evaluation.d9_own_photos --run                     (once)
+python -m evaluation.d9_app_type
+python -m serving.not_clothing
+DAYFIT_CATALOG=app python -m evaluation.not_clothing_test    (once)
+python -m serving.recovery_check --photo <a garment photo>   (with the API running)
 ```
 
 The H&M items are added after the badges, the out-of-catalogue threshold and the bonus were fixed; those

@@ -1470,3 +1470,9 @@ results/perquery/finetuned_random_lookbench_real_streetlook_raw_image_dedup.csv;
   photo, since the keywords search only the 3,278 items)
 So (a) also holds for whole photos, but narrowly; marking the garment (+19.9) is what makes the gain clear.
 evaluation/check_headline.py now recomputes the matched numbers. Descriptive and post-hoc: nothing changes in the app.
+
+## Note (Dec 4): Finding 51 is now recomputed by a script
+Finding 51 was computed from saved per-photo files without a script in the repo, and three of its inputs were
+git-ignored. evaluation/model_choice_dev.py now recomputes all eight dev-half differences from the committed files
+(finetuned, ensemble_mv and ensemble_ft_mv per-photo results added to git) and checks them against the numbers
+above: 8/8 match. Nothing was re-run.

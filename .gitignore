@@ -90,3 +90,8 @@ presentation/script.md
 # demo: only the compressed video and its poster go to GitHub
 demo/*.mov
 demo/_frames_tmp/
+
+# Finding 51 (evaluation/model_choice_dev.py) reads these
+!results/perquery/finetuned_lookbench_real_streetlook_image_dedup.csv
+!results/perquery/ensemble_mv_lookbench_real_streetlook_image_dedup.csv
+!results/perquery/ensemble_ft_mv_lookbench_real_streetlook_image_dedup.csv
