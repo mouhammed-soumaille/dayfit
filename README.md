@@ -71,6 +71,12 @@ The full write-up is in the final report, `report/final_report.pdf`.
   the same choice rule on the dev half alone picks the same model (Finding 51); details under "How these photos
   were used".
 
+**How often it matters.** Baymard Institute's benchmark finds that 56% of shop sites do not adequately support
+their users' searches, and in its usability tests participants could not find the item or gave up in 31% of search
+tasks. A failed search costs the store: in a survey for Google Cloud, about half of shoppers said they abandon
+their cart and go elsewhere after an unsuccessful site search (a vendor survey, so a rough indication only).
+Sources are in the report, Section 1.
+
 **Who it is for.** The user is an online shopper; the system would run as a "search by photo" feature on
 one shop's site, so it can only suggest what that shop sells. **How it is done today:** on a shop's own
 site, with text search and menu filters (garment type, colour), which needs the shopper to name what they
@@ -99,7 +105,9 @@ original rule (one fast model that beats the pretrained one on both metrics and 
 at half the latency) on the 500 dev photos alone, with the same cluster bootstrap: it picks the same model
 (vs pretrained R@1 +4.4, P@5 +2.3, both p < 0.001; vs hard batches R@1 tied, P@5 +3.3; vs both ensembles no
 significant R@1 difference). So the choice does not depend on the test photos; only the size of the
-fine-tuning gain may be inflated (dev +4.4 against test +2.2, shop items only). Finding 51. The final untouched check is my own photos (D9), with
+fine-tuning gain may be inflated (dev +4.4 against test +2.2, shop items only). Finding 51. **Point of use.** LookBench photos are hand-drawn crops, which a shopper only sends if they mark the garment,
+so every main result is also reported for the whole photo (Findings 37, 52), and the own-wardrobe test used whole,
+unedited phone photos, exactly what a shopper sends. The final untouched check is my own photos (D9), with
 rules fixed before any photo was taken, run once on Nov 23 (results below the bad-photo table).
 
 Two questions, two metrics:
@@ -107,6 +115,12 @@ Two questions, two metrics:
 - **Right kind of garment in the top 5 (group P@5)**: the main metric of the approved proposal ("show me
   things like this"), target 0.90.
 - **Exact item first (R@1)**: a harder question I added, "is this the very item in the photo?".
+
+**Why these thresholds.** At 0.90, fewer than one result in ten is the wrong kind of garment; below that a
+type menu, which is always right, would clearly be the better way to browse. And since a photo costs more
+effort than typing two words, it must find the exact item first more often than that typed search (with a CI
+that excludes zero) to be worth the button. That second condition was added after the proposal, because the
+proposal's metric alone cannot show that a photo adds anything over a menu.
 
 I report both, but lead with R@1, because group P@5 turned out to be nearly free for the alternatives: a
 typed category reaches 0.98 and a type menu 1.0 by construction (second table). So group P@5 cannot show
@@ -447,10 +461,10 @@ marks the garment (0.39 -> 0.50). When "we don't sell this" appears, the results
 
 - **Who should use it:** a clothing shop with a large catalogue whose shoppers often can't name what they want,
   as a "search by photo" button next to its search box.
-- **When it works:** when the garment is marked (or fills the photo). That is where the acceptance condition is
-  met on held-out photos: exact item first clearly more often than a short typed search (+19.9 points, CI
-  +12.1 to +28.4) **and** the right kind of garment in the top 5 at the 0.90 target (0.905, CI 0.878 to 0.930:
-  consistent with the target, not shown to exceed it). With the whole street photo the second part clearly
+- **When it works:** when the garment is marked (or fills the photo). On held-out photos, (a) is met clearly:
+  exact item first more often than a short typed search (+19.9 points, CI +12.1 to +28.4); (b) is met only as a
+  point estimate: the right kind of garment in the top 5 for 0.905, whose CI (0.878 to 0.930) includes values
+  below 0.90, so it is consistent with the target, not shown to exceed it. With the whole street photo the second part clearly
   fails (0.68), and the first holds only narrowly (+9.5 points, CI +1.9 to +17.7, Finding 52).
 - **When to keep the current method:** a menu is better when the shopper already knows the type (always right
   vs 0.87-0.905), and typed search is as good when the shopper can describe the item in the shop's own words
@@ -494,7 +508,9 @@ marks the garment (0.39 -> 0.50). When "we don't sell this" appears, the results
   and leans towards men's and older styles (none of its jeans are wide-leg). Women's and current
   styles depend mostly on the H&M items. H&M's own type labels are noisy (parkas filed as hoodies, jumpsuits
   as trousers), and some catalogue images are fabric close-ups or show the wrong product; I could
-  not remove those reliably.
+  not remove those reliably. LookBench records nothing about the shopper (gender, size, age), so quality
+  could only be measured by garment group (exact item first 0.38 for outerwear to 0.65 for dresses), not by
+  who is shopping.
 - Kids' items are hidden, not detected: a photo of a kids' garment gets the most similar adult items.
 - The colour estimate looks at the middle of the photo, so with a whole photo it can pick up the background.
 - **Licence.** Fashion Product Images, LookBench and the H&M data are for non-commercial research only.

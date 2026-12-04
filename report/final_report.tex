@@ -81,7 +81,11 @@ image search. I did not compare against Google Lens.
 
 \textbf{How often it matters.} Text search on shop sites often fails the shopper: Baymard Institute's
 benchmark of e-commerce search finds that 56\% of the sites it assessed do not adequately support their
-users' search needs~\cite{baymard}. When a large e-commerce platform rolled out a search tool that suggests
+users' search needs~\cite{baymard}, and in its usability tests participants either could not find the item
+they were looking for or gave up in 31\% of search tasks~\cite{baymardmethod}. A failed search has a cost for the
+store: in a survey for Google Cloud, about half of shoppers said that after an unsuccessful search on a retail
+site they typically abandon their cart and go elsewhere~\cite{googlecloud} (a vendor survey, so a rough
+indication only). When a large e-commerce platform rolled out a search tool that suggests
 refined searches with pictures as well as text, a field experiment found that shoppers searched more
 efficiently and bought more~\cite{fang2024}. Industry surveys point the same way (in one, 52\% of 1,000 UK
 shoppers said they struggle to put what they want into words~\cite{pinterest}), but they are run by
@@ -126,6 +130,14 @@ shopper's effort over typing: DAYFIT is worth adding to a shop's search if, on h
 photos with the garment marked, (a) the photo puts the exact item first more often than the short typed search
 a real shopper would write, by a margin whose 95\% confidence interval excludes zero, \emph{and} (b) the right
 kind of garment is in the top 5 for at least 0.90 of photos, the proposal's target. Section~\ref{sec:results} checks both.
+
+\textbf{Why these thresholds.} For (b): at 0.90, fewer than one result in ten is the wrong kind of garment,
+so a shopper browsing the five results rarely meets an obviously wrong one; below that a type menu, which is
+always right, would clearly be the better way to browse. For (a): taking and uploading a photo costs the
+shopper more effort than typing two words, so the photo has to find the exact item first more often than that
+typed search to be worth the button, and the interval must exclude zero so that the gain is not noise. Part (a)
+was added after the proposal because (b) alone cannot show that a photo adds anything: a typed category
+already reaches 0.98 and a menu 1.0.
 
 \textbf{The constraints} (from the proposal): it must work on imperfect phone photos, and it must answer fast
 enough to feel immediate. I set a budget of 500\,ms of server time per search on a 4-core CPU.
@@ -292,6 +304,21 @@ under my rule (all 981 photos) against 0.55 under the paper's. So the fine-tuned
 starts from, and the paper's ranking of backbones (fashion-specific models well ahead of generic CLIP) agrees
 with mine, but I cannot place DAYFIT against GR-Lite without running GR-Lite under the same rule, which I
 did not do.
+
+\textbf{Is the comparison fair?} Every method is scored on the same 481 test photos, with the same metric
+and the same shop items. Where the alternatives differ in information, it is in their favour: the idealised
+typed search gets every annotated attribute in the shop's own words, more than any shopper knows, and the menu
+is given the true garment type. The photo only ties the first and loses to the second on the type question,
+which is why the recommendation keeps both. Google Lens searches the web, not one shop's stock, so it answers
+a different question and is not compared.
+
+\textbf{Why this design and not a bigger one.} The pretrained FashionSigLIP alone already beats every
+alternative (0.476 against 0.123 for the classical search, 0.489 against 0.312 for the short typed search).
+Fine-tuning is kept because it costs nothing at search time and buys robustness to blur, not clean-photo
+accuracy. The learned re-ranker (+2.1 points, not significant, features from three models per search) and the
+two-model ensembles (no significant gain in exact item first, twice the latency) were rejected because their
+gain did not justify their cost. The group bonus was kept because it reaches the 0.90 target at no cost in
+exact-item accuracy.
 
 \subsection{What matters for a real shopper's photo}\label{sec:whole}
 
@@ -530,7 +557,9 @@ the catalogue or harder for the model. \emph{Evidence:} on the LookBench photos 
 (an Indian e-commerce site, 2011--12) leans towards men's and older styles and has no wide-leg jeans, so
 women's and current styles depend mostly on the H\&M items, whose type labels are noisy (all three of my jeans
 came back as ``trousers'' in the app). \emph{What remains:} the quality a shopper gets depends on what they
-wear and on what the store sells; a store would need to measure this on its own catalogue before launch.
+wear and on what the store sells; a store would need to measure this on its own catalogue before launch. LookBench records no information
+about the shopper (gender, size, age), so quality could only be measured by garment group, not by who is
+shopping; that remains unmeasured.
 
 \textbf{Licences.} Fashion Product Images, LookBench and the H\&M data are for non-commercial research only, so
 this demo cannot be deployed commercially with these images.
@@ -556,8 +585,8 @@ this demo cannot be deployed commercially with these images.
 often cannot name what they want, as a ``search by photo'' button next to its existing search box.
 
 \textbf{Under which conditions.} The shopper marks the garment in the photo (or a detector does it for them):
-this is the setting where both parts of the acceptance condition hold, the second at the margin
-(Section~\ref{sec:results}). Results
+this is the setting where (a) is met clearly (+19.9 points, CI +12.1 to +28.4) and (b) only as a point
+estimate (0.905, whose CI 0.878 to 0.930 includes values below 0.90) (Section~\ref{sec:results}). Results
 are shown as ``similar items'' with badges, not as ``your item'', and the store measures exact-item-first on a
 few hundred of its own shoppers' photos before launch.
 
@@ -650,6 +679,10 @@ write the code, which we reviewed; annotated the manual label check first, which
   accessed December 2026.
 \bibitem{fang2024} L.~Fang, Y.~Chen, C.~Farronato, Z.~Yuan and Y.~Wang. Platform information provision and
   consumer search: a field experiment. NBER Working Paper 32099, 2024.
+\bibitem{baymardmethod} Baymard Institute. Research methodology (e-commerce search usability study).
+  \url{https://baymard.com/research/methodology}, accessed December 2026.
+\bibitem{googlecloud} Google Cloud and The Harris Poll. New research on search abandonment in retail, Google
+  Cloud blog, 2021. \url{https://cloud.google.com/blog/topics/retail/new-research-on-search-abandonment-in-retail}.
 \bibitem{pinterest} Pinterest and Retail Week. Survey of 1,000 UK consumers, reported in ``Break the keyword
   habit: drive results with visual search'', Pinterest Business blog, 2026.
 \bibitem{hm} H\&M Group. H\&M Personalized Fashion Recommendations. Kaggle competition dataset, 2022.
