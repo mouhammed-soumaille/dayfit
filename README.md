@@ -24,10 +24,10 @@ The full write-up is in the final report, `report/final_report.pdf`.
 - **A representative case:** a street photo of a garment, with the garment marked. *Expected:* the exact item is
   first for about half of such photos (0.50 of 481 held-out photos). *Baseline:* a short typed search finds it
   first for 0.31, a classical image search for 0.12. One example is the sweater below; more are in
-  `report/figures/fig18_d9_gallery.png` (my own photos, chosen by a fixed rule).
+  `report/figures/fig18_d9_gallery.png` (photos from Mouhammed's wardrobe, chosen by a fixed rule).
 - **A difficult case:** the whole street photo instead of the marked garment (exact item first for 0.39), and a
   photo that is not clothing at all: a pre-registered check now refuses 21 of 29 such photos (target was 80%,
-  not met), and still lets my finger through. See "Reliability" below.
+  not met), and still lets a finger through. See "Reliability" below.
 - **The evidence behind the strongest claim** ("a photo beats the search a shopper would actually type"):
   +19.9 points exact-item-first over short keyword search, 95% CI +12.1 to +28.4, on held-out photos; printed
   by the check above.
@@ -60,11 +60,11 @@ The full write-up is in the final report, `report/final_report.pdf`.
   this to 39%. Fine-tuning helps little on clean photos (+2 points, not significant on the test half) and more
   on blurred ones (+6 to +21 points, but measured on all 981 photos, including the ones the model was chosen
   on).
-- **On my own wardrobe** (83 garments, the final untouched test), the fine-tuned model puts the exact article
+- **On Mouhammed's wardrobe** (83 garments, the final untouched test), the fine-tuned model puts the exact article
   type in the top 5 for 75% of photos (trousers often come back as track pants). The right kind of garment,
   which a menu gives for free, is in the app's top 5 for 98.5%.
 - **What doesn't work:** a learned re-ranker (+2 points, not significant) and the "not sure" message, which
-  fired on 47% of my wardrobe photos without telling good results from bad ones. The "is this clothing?" check
+  fired on 47% of the wardrobe photos without telling good results from bad ones. The "is this clothing?" check
   only half-works: it refuses 21 of 29 new non-clothing photos (pre-registered target 80%, not met) and wrongly
   refuses 1 of 81 garments; objects that look like bags or accessories get through.
 - The model was chosen before the test split was frozen, so one comparison is slightly optimistic. Replaying
@@ -81,12 +81,12 @@ Sources are in the report, Section 1.
 one shop's site, so it can only suggest what that shop sells. **How it is done today:** on a shop's own
 site, with text search and menu filters (garment type, colour), which needs the shopper to name what they
 see; outside the shop, with general photo-search tools such as Google Lens, which search the whole web
-rather than one shop's stock. I compare against keyword search, menu filters and a classical
-(non-deep-learning) image search; I did not compare against general photo-search tools.
+rather than one shop's stock. We compare against keyword search, menu filters and a classical
+(non-deep-learning) image search; we did not compare against general photo-search tools.
 
 ![The app on a photo of a sweater, whole photo](report/figures/demo_sweater_worn.png)
 ![The same photo with the crop box around the sweater](report/figures/demo_sweater_crop.png)
-*My own sweater, which is not in the catalogue. Top: the whole photo. Bottom: the same photo with the
+*Mouhammed's sweater, which is not in the catalogue. Top: the whole photo. Bottom: the same photo with the
 garment marked (only the red box is searched). Both find similar brown knit sweaters and put the same one
 first; marking the garment makes the matches tighter.*
 
@@ -95,26 +95,26 @@ first; marking the garment makes the matches tighter.*
 All numbers below are on **real street photos** (LookBench `real_streetlook`): the 481 photos of the test
 half of a 500 / 481 split (photos of the same street picture or item kept on one side).
 
-**How these photos were used, honestly.** I chose the app's model (fine-tuned with random batches, rather than
-same-type batches, the pretrained model or an ensemble) on **all 981** LookBench photos, *before* I froze the
+**How these photos were used, honestly.** We chose the app's model (fine-tuned with random batches, rather than
+same-type batches, the pretrained model or an ensemble) on **all 981** LookBench photos, *before* we froze the
 split. So the test half is clean for everything decided after the split (the group bonus,
 DINOv2 and colour fusion, the re-ranker, the classical and keyword baselines): each was tuned on the dev half
 only and run once on the test half. It is **not** clean for the choice of the model itself, so the fine-tuned
-vs pretrained comparison below is slightly optimistic. **Did that leak change the choice?** I replayed the
+vs pretrained comparison below is slightly optimistic. **Did that leak change the choice?** We replayed the
 original rule (one fast model that beats the pretrained one on both metrics and ties the two-model ensembles
 at half the latency) on the 500 dev photos alone, with the same cluster bootstrap: it picks the same model
 (vs pretrained R@1 +4.4, P@5 +2.3, both p < 0.001; vs hard batches R@1 tied, P@5 +3.3; vs both ensembles no
 significant R@1 difference). So the choice does not depend on the test photos; only the size of the
 fine-tuning gain may be inflated (dev +4.4 against test +2.2, shop items only). Finding 51. **Point of use.** LookBench photos are hand-drawn crops, which a shopper only sends if they mark the garment,
 so every main result is also reported for the whole photo (Findings 37, 52), and the own-wardrobe test used whole,
-unedited phone photos, exactly what a shopper sends. The final untouched check is my own photos (D9), with
+unedited phone photos, exactly what a shopper sends. The final untouched check is the set of photos from Mouhammed's wardrobe (D9), with
 rules fixed before any photo was taken, run once on Nov 23 (results below the bad-photo table).
 
 Two questions, two metrics:
 
 - **Right kind of garment in the top 5 (group P@5)**: the main metric of the approved proposal ("show me
   things like this"), target 0.90.
-- **Exact item first (R@1)**: a harder question I added, "is this the very item in the photo?".
+- **Exact item first (R@1)**: a harder question we added, "is this the very item in the photo?".
 
 **Why these thresholds.** At 0.90, fewer than one result in ten is the wrong kind of garment; below that a
 type menu, which is always right, would clearly be the better way to browse. And since a photo costs more
@@ -122,12 +122,12 @@ effort than typing two words, it must find the exact item first more often than 
 that excludes zero) to be worth the button. That second condition was added after the proposal, because the
 proposal's metric alone cannot show that a photo adds anything over a menu.
 
-I report both, but lead with R@1, because group P@5 turned out to be nearly free for the alternatives: a
+We report both, but lead with R@1, because group P@5 turned out to be nearly free for the alternatives: a
 typed category reaches 0.98 and a type menu 1.0 by construction (second table). So group P@5 cannot show
 that a photo adds anything; R@1 can.
 
 **Scoring note.** LookBench lists 633 of its gallery image files under several item IDs, and its official
-scoring keeps whichever copy sorts first, so finding the right picture can count as a miss. I merge identical
+scoring keeps whichever copy sorts first, so finding the right picture can count as a miss. We merge identical
 files before ranking ("dedup"); this adds 6-7 points of R@1 for every model and does not change their order.
 On the 3,278 shop items and the test half, LookBench's own scoring gives 0.445 (fine-tuned) and 0.424
 (pretrained) against 0.511 and 0.489 merged. All numbers here use merged scoring.
@@ -188,8 +188,8 @@ What these show:
 - **Against the LookBench paper's models.** On the same corpus the paper reports R@1 of 55.2% for pretrained
   FashionSigLIP, 60.1% for its own open-source GR-Lite, 51.9% for SigLIP2-B/16 and 22.4% for CLIP-B/16. Its
   rule is looser (the first result needs the right category and all annotated attributes, not the exact
-  item): the same pretrained FashionSigLIP scores 0.47 under my rule and 0.55 under the paper's. So the numbers
-  are not directly comparable, and I did not run GR-Lite under my rule.
+  item): the same pretrained FashionSigLIP scores 0.47 under our rule and 0.55 under the paper's. So the numbers
+  are not directly comparable, and we did not run GR-Lite under our rule.
 
 **Is the comparison fair?** Every method is scored on the same 481 test photos, with the same metric and the
 same shop items. Where the alternatives differ in information, it is in their favour: the idealised typed search
@@ -210,7 +210,7 @@ cost. The group bonus was kept because it reaches the 0.90 target at no cost in 
 On the dev half, 87% of the misses (206 of 236) already have the right kind of garment first, just not the
 right design: the model finds "a black leather jacket with a shearling collar", not *that* jacket.
 And 97 of the 236 misses do not have the true item in the top 20 at all, so no re-ranking can fix them;
-that needs a better embedding, for example training on real street-to-shop pairs, which I did not do.
+that needs a better embedding, for example training on real street-to-shop pairs, which we did not do.
 
 ![Outerwear photos whose first result is not the exact item: 6 random rows](report/figures/fig10_failures_real_outerwear.png)
 *Six random outerwear photos whose first result is not the exact item (orange: right category, red: wrong
@@ -229,7 +229,7 @@ garment**, and that is much harder (official corpus, test half):
 
 ![Crop vs whole photo, pretrained and fine-tuned, R@1 and R@5 with 95% CIs](report/figures/fig16_crop_vs_whole.png)
 
-Marking the garment matters more than any model change I tried, so the page now recommends it. The same holds
+Marking the garment matters more than any model change we tried, so the page now recommends it. The same holds
 for the proposal's metric: on whole photos the right kind of garment is in the top 5 for only 0.68 of photos
 (test half, without the group bonus; the bonus was not measured on whole photos), so the 0.905 above is a
 **crop** number.
@@ -241,7 +241,7 @@ Against the idealised typed search it loses (-7.9, CI -14.8 to -0.7). So the pho
 even without marking the garment, but only narrowly; marking it is what makes the gain clear (+19.9).
 
 None of the LookBench numbers are measured on the app's own 54,178-item catalogue: LookBench's target items
-are not in it, so exact-item R@1 cannot be measured there. My own-photo test (D9, below) is the check of the app
+are not in it, so exact-item R@1 cannot be measured there. The own-photo test (D9, below) is the check of the app
 as shipped.
 
 Bad photos (all 981 real crops, so including the dev photos and the photos the model was chosen on; fixed
@@ -268,11 +268,11 @@ is useful up to moderate blur and darkness; for a heavily blurred photo a typed 
 should take a sharper photo. (Caveats: these are all 981 photos against the 61,553-image corpus, while the
 keyword search uses the 3,278 shop items only, which makes the comparison conservative for the photo.)
 
-### My own wardrobe: the final untouched check (D9)
+### Mouhammed's wardrobe: the final untouched check (D9)
 
-83 photos, one per garment I own (39 t-shirts, 9 sweaters, 2 hoodies, a shirt, 14 bottoms, 6 jackets/blazer,
-4 pairs of shoes, 7 accessories, a wallet), taken in one session with my phone, whole photo, no editing. The
-rules, the frozen model and my expected result (right kind of garment 0.70-0.90) were written before any photo
+83 photos, one per garment Mouhammed owns (39 t-shirts, 9 sweaters, 2 hoodies, a shirt, 14 bottoms, 6 jackets/blazer,
+4 pairs of shoes, 7 accessories, a wallet), taken in one session with one phone, whole photo, no editing. The
+rules, the frozen model and our expected result (right kind of garment 0.70-0.90) were written before any photo
 was taken. Each photo was labelled by hand, and a script checked that every label was a valid type before the
 single run; it could not catch a wrong photo with a valid label (see below the table).
 
@@ -294,11 +294,11 @@ are 0.756 (article type; 0.816 for the app) and 0.990 (right kind of garment).
 
 ![D9: the app's right-kind-of-garment score per group, and the fine-tuned model's article-type score per type](report/figures/fig17_d9.png)
 
-![D9 examples: my photo and the app's top 5, for the first photo of each group and the lowest-scoring photo](report/figures/fig18_d9_gallery.png)
+![D9 examples: the photo and the app's top 5, for the first photo of each group and the lowest-scoring photo](report/figures/fig18_d9_gallery.png)
 *Rows chosen by a fixed rule, not by looking: the first photo of each group (in file order) and the photo with
 the lowest score. Green: right kind of garment, red: wrong.*
 
-- **Higher than I expected**, because a garment laid flat or on a hanger filling the frame looks much like a
+- **Higher than we expected**, because a garment laid flat or on a hanger filling the frame looks much like a
   shop's product photo. This does not contradict the low whole-street-photo numbers above: it is the easy case.
 - **The type is harder than the group.** Jeans, shorts and jackets are almost always right; trousers are mostly
   matched with track pants (0.32) and casual shoes with sports shoes (0.55): right group, wrong type.
@@ -326,7 +326,7 @@ For each photo:
   The page shows the size only when it is 50 or fewer; for a marked garment the honest 90% list is about 116
   items long, for a whole photo about 880. Both were calibrated on LookBench, not on the app's catalogue, so
   in the app the 90% is not guaranteed (the API's `note` says so). "Not sure" was calibrated on crops; on
-  whole photos it fires for about half of them. On my own wardrobe (D9) it fired for 47% of photos while the
+  whole photos it fires for about half of them. On Mouhammed's wardrobe (D9) it fired for 47% of photos while the
   results were just as good with or without it (0.984 vs 0.986), so on the app catalogue it is far too cautious,
   and the shortlist (median 1,552 items) is too long to show.
 - **"This looks like a skirt; our catalogue has no skirts"** when the photo shows something the shop does
@@ -335,7 +335,7 @@ For each photo:
   never change the order.
 - A **crop box** ("Mark the garment", recommended), done in memory.
 
-The badges describe differences I measured; they are not the model's reasons. The order comes from
+The badges describe differences we measured; they are not the model's reasons. The order comes from
 overall visual similarity.
 
 ## Two catalogues
@@ -345,7 +345,7 @@ overall visual similarity.
 | unset (default) | `data/catalog.csv`: 6,197 items, 14 types | the synthetic-photo results and the tests |
 | `app` | `data/app_catalog.csv`: **54,178 items**, 68 types | the demo |
 
-The evaluation catalogue is Kaggle's Fashion Product Images. For the demo I wanted something closer to a real
+The evaluation catalogue is Kaggle's Fashion Product Images. For the demo we wanted something closer to a real
 shop, so the app catalogue adds 26,944 more adult items from the same dataset and 21,037 newer H&M products
 (2018-20). Each H&M product type was mapped to one of the existing types before anything was run, so the
 badges and the ranking bonus did not have to be recalibrated; the page still shows H&M's own name for the
@@ -418,7 +418,7 @@ local app for 105/105 photos (263 ms with the earlier 33,141-item catalogue). On
 
 ## Synthetic phone photos (secondary result)
 
-Before real photos were available I built synthetic "phone photos" of the evaluation catalogue (random
+Before real photos were available we built synthetic "phone photos" of the evaluation catalogue (random
 background, rotation, crop, lighting, blur, JPEG). The fine-tuned model was **trained on the same kind of
 synthetic photo**, so these numbers mostly measure how well it learned that augmentation: its gain over the
 pretrained model is +15.6 points here (0.949 vs 0.793 on medium photos) and about +2 to +3 on clean real
@@ -439,14 +439,14 @@ promise on real photos if it is calibrated on real photos.
 
 | Input | Expected | Observed |
 |---|---|---|
-| My garments, whole photo (82) | right kind of garment in the top 5 | 0.985; group badge right every time it was shown (92%) |
+| Wardrobe garments, whole photo (82) | right kind of garment in the top 5 | 0.985; group badge right every time it was shown (92%) |
 | Street photo, garment marked (481) | exact item often first | first for 0.50, in the top 5 for 0.69 |
 | Street photo, whole (481) | worse than marked | first for 0.39; right kind in the top 5 for 0.68 |
 | Blurred, radius 3 / 6 | worse; "not sure" should warn | first for 0.36 / 0.12; "not sure" on only 19% at radius 6 |
 | Very dark (brightness x0.15) | worse; colour badge unreliable | first for 0.39; wrong "different colour" badge for 27-33% of true items |
 | Garment the shop doesn't sell (wallet) | out-of-catalogue warning | warning shown; never shown on the 82 garments it sells |
 | No clothing at all (29 new photos: hands, food, phones, plants, keys, textiles, ...) | refuse, offer "search anyway" | refused 21/29 = 0.72 [0.55, 0.86]; the 8 misses all come back as bags or accessories (pre-registered target 0.80: **not met**) |
-| My garments (81) through the same check | not refused | 1/81 wrongly refused (a t-shirt read as paper); "search anyway" searches it |
+| Wardrobe garments (81) through the same check | not refused | 1/81 wrongly refused (a t-shirt read as paper); "search anyway" searches it |
 | Not a garment (finger, the case that motivated the check) | refuse | **still not refused** (0.26, threshold 0.30): five garments |
 | File that is not an image | refuse with a message | HTTP 400 with a message, shown on the page (`tests/test_api.py`) |
 | Photo over 10 MB | refuse with a message | HTTP 413 with a message (`tests/test_api.py`) |
@@ -469,7 +469,7 @@ marks the garment (0.39 -> 0.50). When "we don't sell this" appears, the results
 - **When to keep the current method:** a menu is better when the shopper already knows the type (always right
   vs 0.87-0.905), and typed search is as good when the shopper can describe the item in the shop's own words
   (0.49 vs 0.51). DAYFIT adds to text search and menus; it does not replace them.
-- **When I would withdraw it:** if, on a store's own catalogue and photos, the photo stops beating a short typed
+- **When we would withdraw it:** if, on a store's own catalogue and photos, the photo stops beating a short typed
   search, or the right kind of garment drops below 0.90 with the garment marked; and "not sure" should be
   switched off unless it can be recalibrated on the store's catalogue.
 - **The finding that shaped this:** the first real-photo results used marked garments; running the same photos
@@ -478,11 +478,11 @@ marks the garment (0.39 -> 0.50). When "we don't sell this" appears, the results
 
 ## Limitations
 
-- **It only partly notices when a photo shows no garment at all.** An accidental photo of my finger in D9 got
-  blazers and shirts back. I added a zero-shot "not clothing" check (threshold set on clothing photos only) and
+- **It only partly notices when a photo shows no garment at all.** An accidental photo of a finger in D9 got
+  blazers and shirts back. We added a zero-shot "not clothing" check (threshold set on clothing photos only) and
   tested it once on 29 new photos: it refuses 72% of them, below the pre-registered 80%, and still misses the
   finger. Its misses are objects that look like bags or accessories, which the app's catalogue sells. A better
-  check would need a new set of test photos; I did not re-tune it on these. The D9 numbers above were measured
+  check would need a new set of test photos; we did not re-tune it on these. The D9 numbers above were measured
   before the check existed; with it, 1 of the 81 garments would have been refused (and searchable with
   "search anyway").
 - The app can only return what the catalogue sells, so for many photos the best answer is "similar", not
@@ -491,7 +491,7 @@ marks the garment (0.39 -> 0.50). When "we don't sell this" appears, the results
   95% confidence intervals are about +-4 to 5 points. The model itself was chosen on all 981 photos before the
   dev / test split existed, so the test half is only clean for what was decided afterwards (see "How these
   photos were used").
-- **The app as shipped is measured only on my own wardrobe** (D9: 83 photos, one person, one session, 61%
+- **The app as shipped is measured only on Mouhammed's wardrobe** (D9: 83 photos, one person, one session, 61%
   tops, no dresses or bags, garments on a plain surface). Those photos are easy; a shopper's photo of a
   garment someone is wearing in the street is closer to LookBench's whole photos (0.68 right kind of garment).
 - **"Similar" is only measured as "same kind of garment".** For a photo of something the shop does not sell
@@ -507,7 +507,7 @@ marks the garment (0.39 -> 0.50). When "we don't sell this" appears, the results
 - **Catalogue coverage and bias.** The base catalogue is Fashion Product Images (Indian e-commerce, 2011-12)
   and leans towards men's and older styles (none of its jeans are wide-leg). Women's and current
   styles depend mostly on the H&M items. H&M's own type labels are noisy (parkas filed as hoodies, jumpsuits
-  as trousers), and some catalogue images are fabric close-ups or show the wrong product; I could
+  as trousers), and some catalogue images are fabric close-ups or show the wrong product; we could
   not remove those reliably. LookBench records nothing about the shopper (gender, size, age), so quality
   could only be measured by garment group (exact item first 0.38 for outerwear to 0.65 for dresses), not by
   who is shopping.
@@ -620,4 +620,4 @@ format tables, find references and edit the report.
 ## Documents
 
 - `report/final_report.pdf`: the final report (source: `report/final_report.tex`), with the problem, method,
-  results on real photos and on my own wardrobe, limitations and possible extensions.
+  results on real photos and on Mouhammed's wardrobe, limitations and possible extensions.

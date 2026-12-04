@@ -51,7 +51,7 @@ classical image search (12\%) and clearly ahead of a short typed search (31\%); 
 types every attribute in the shop's own words matches it (49\%). Whether the shopper marks the garment or
 sends the whole photo matters more than fine-tuning (50\% vs 39\%), while fine-tuning mainly buys robustness
 to blur (+6 to +21 points, measured on all 981 photos, including those the model was chosen on). In a final
-test fixed in advance, on 83 photos of my own wardrobe, the fine-tuned model returned the exact article type
+test fixed in advance, on 83 photos of Mouhammed's wardrobe, the fine-tuned model returned the exact article type
 in its top 5 for 75\% of photos; the right garment group, which a menu gives for free, was in the deployed
 app's top 5 for 98.5\%. A learned re-ranker and the system's ``not sure'' message did not work. The system
 runs as a FastAPI service with a web page over a 54,178-item catalogue, answers in 301\,ms on a 4-core CPU in
@@ -76,8 +76,8 @@ Docker and never stores the photos.
 through menus (type, colour) and scroll. Both need the shopper to \emph{name} what they saw, which is exactly
 what is hard: was it khaki or olive, a bomber or a field jacket? The bigger the catalogue, the more items share
 the same few words. Outside the shop, general tools such as Google Lens search the whole web rather than one
-shop's stock. I compare DAYFIT against keyword search, menu filters and a classical (non-deep-learning)
-image search. I did not compare against Google Lens.
+shop's stock. We compare DAYFIT against keyword search, menu filters and a classical (non-deep-learning)
+image search. We did not compare against Google Lens.
 
 \textbf{How often it matters.} Text search on shop sites often fails the shopper: Baymard Institute's
 benchmark of e-commerce search finds that 56\% of the sites it assessed do not adequately support their
@@ -89,12 +89,12 @@ indication only). When a large e-commerce platform rolled out a search tool that
 refined searches with pictures as well as text, a field experiment found that shoppers searched more
 efficiently and bought more~\cite{fang2024}. Industry surveys point the same way (in one, 52\% of 1,000 UK
 shoppers said they struggle to put what they want into words~\cite{pinterest}), but they are run by
-companies that sell visual search, so I do not rely on them.
+companies that sell visual search, so we do not rely on them.
 
-\textbf{One real case.} I tried to find something like my brown knit sweater (the one in Figure~1) on Zara's
-Lebanese website, using only its search box. I typed ``brown nit sweater'', with a typo, and applied no filters.
+\textbf{One real case.} We tried to find something like Mouhammed's brown knit sweater (the one in Figure~1) on Zara's
+Lebanese website, using only its search box. We typed ``brown nit sweater'', with a typo, and applied no filters.
 The first page showed eight knit jumpers in browns and grey-browns, including a quarter-zip and a henley, and
-after about 3 minutes I had found similar sweaters. Zara names these ``jumpers'', not ``sweaters'', and its
+after about 3 minutes we had found similar sweaters. Zara names these ``jumpers'', not ``sweaters'', and its
 search handled both the typo and the different word. The same photo sent to DAYFIT returned similar brown knit
 sweaters in its top 5 in under a second. This case shows today's workflow working: a common garment in a common
 colour is easy to name, and a good shop search finds it. DAYFIT's advantage is for garments that are hard to
@@ -106,13 +106,13 @@ this shop, keep looking elsewhere, or give up. A search that fails pushes them t
 sale for the store). A search that shows the wrong item \emph{as if it were the right one} is worse: it can
 lead to a wrong purchase and a return.
 
-\textbf{The two questions I measure.}
+\textbf{The two questions we measure.}
 \begin{itemize}
 \item \textbf{Right kind of garment} (``show me things like this''): is the garment group (tops, bottoms,
   outerwear, footwear, \dots) right in the top 5 results? This was the main metric of the approved proposal,
-  with a target of 0.90. I call it \emph{group P@5}.
+  with a target of 0.90. We call it \emph{group P@5}.
 \item \textbf{Exact item first} (``is this the very item?''): is the photographed item the first result?
-  This is \emph{R@1}. I added it because the first question turned out to be too easy for the alternatives:
+  This is \emph{R@1}. We added it because the first question turned out to be too easy for the alternatives:
   a typed category already gets 0.98 and a menu gets 1.0 by construction, so group P@5 alone cannot show that
   a photo adds anything. R@1 can.
 \end{itemize}
@@ -125,7 +125,7 @@ as the exact one} is the most costly, because it can be bought. So DAYFIT shows 
 for what it measured, never ``this is your item''.
 
 \textbf{When the tool is worth using (acceptance condition).} Part (b) is the proposal's target, set before any
-result; part (a) I wrote down at the end of the project, as the least a photo search must do to be worth a
+result; part (a) we wrote down at the end of the project, as the least a photo search must do to be worth a
 shopper's effort over typing: DAYFIT is worth adding to a shop's search if, on held-out real
 photos with the garment marked, (a) the photo puts the exact item first more often than the short typed search
 a real shopper would write, by a margin whose 95\% confidence interval excludes zero, \emph{and} (b) the right
@@ -140,18 +140,18 @@ was added after the proposal because (b) alone cannot show that a photo adds any
 already reaches 0.98 and a menu 1.0.
 
 \textbf{The constraints} (from the proposal): it must work on imperfect phone photos, and it must answer fast
-enough to feel immediate. I set a budget of 500\,ms of server time per search on a 4-core CPU.
+enough to feel immediate. We set a budget of 500\,ms of server time per search on a 4-core CPU.
 
 %=====================================================================
 \section{Related work}
 
 Matching a street photo of a garment to the same product in a shop was posed as a research problem by
 Kiapour et al.~\cite{kiapour2015}, and DeepFashion~\cite{deepfashion} and DeepFashion2~\cite{deepfashion2}
-made consumer-to-shop retrieval a standard benchmark task (I requested access to DeepFashion, but it was not
+made consumer-to-shop retrieval a standard benchmark task (we requested access to DeepFashion, but it was not
 granted in time). Image--text models trained contrastively on web data, CLIP~\cite{clip} and
 SigLIP~\cite{siglip,siglip2}, give general-purpose image embeddings that work for retrieval without
 task-specific training, as do self-supervised models such as DINOv2~\cite{dinov2}. LookBench~\cite{lookbench} is a recent benchmark built from current
-street-style photos and live shop catalogues; I use its real street-photo subset as my main test. DAYFIT
+street-style photos and live shop catalogues; we use its real street-photo subset as our main test. DAYFIT
 starts from Marqo's FashionSigLIP~\cite{marqo2024}, an image--text model adapted to fashion products, and
 fine-tunes it on the shop's catalogue. DAYFIT does not propose a new model; its contribution is a careful
 evaluation of such a model as a shop feature, against the alternatives a shopper actually has, on real
@@ -163,13 +163,13 @@ photos, and in a final test fixed in advance.
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{demo_sweater_crop.png}
-\caption{The app on a photo of my own sweater, which is not in the catalogue. Only the red box is searched.
+\caption{The app on a photo of Mouhammed's sweater, which is not in the catalogue. Only the red box is searched.
 The five results are similar brown knit sweaters, each with a type badge and a colour badge.}
 \end{figure}
 
 \textbf{The model.} Each photo and each catalogue image is turned into a vector (an \emph{embedding}) by
 FashionSigLIP, a vision model pretrained on fashion images. The search returns the catalogue items whose
-vectors are closest to the photo's (cosine similarity). I fine-tuned the model on the catalogue: each
+vectors are closest to the photo's (cosine similarity). We fine-tuned the model on the catalogue: each
 catalogue image was paired with a synthetic ``phone photo'' of itself (random background, rotation, crop,
 lighting, blur, JPEG), and the model learned to put each pair close together and other items apart
 (contrastive training with an InfoNCE loss~\cite{infonce}, 5 epochs, last 4 of 12 blocks; 23 minutes on the
@@ -191,7 +191,7 @@ Images~\cite{fpi}, 14 types). The demo uses a bigger app catalogue of \textbf{54
 the same dataset plus 21,037 newer H\&M products~\cite{hm}, so it looks more like a real shop.
 
 %=====================================================================
-\section{How I tested it}
+\section{How we tested it}
 
 \textbf{Three kinds of test photo.}
 \begin{enumerate}
@@ -203,17 +203,17 @@ the same dataset plus 21,037 newer H\&M products~\cite{hm}, so it looks more lik
   3,278-item shop, searched against an official corpus of 61,553 images (the shop items plus 58,275
   distractors), with identical image files merged before scoring.\footnote{LookBench lists 633 of its
   gallery image files under several item IDs. Its official scoring keeps whichever copy sorts first, so
-  finding the right picture can count as a miss. I merge identical files before ranking and count a picture
+  finding the right picture can count as a miss. We merge identical files before ranking and count a picture
   as correct if any copy is the photographed item. This raises exact-item-first by 6--7 points for every
   model and does not change their order. On the shop's 3,278 items and the test half, LookBench's own
   scoring gives 0.445 for the fine-tuned model and 0.424 for the pretrained one, against 0.511 and 0.489 with
   merging (\texttt{results/perquery/}). All numbers in this report use merged scoring, so they are not
-  directly comparable with numbers computed under the official rule.} I split them once into a development half (500) and a test half (481), keeping photos of
+  directly comparable with numbers computed under the official rule.} We split them once into a development half (500) and a test half (481), keeping photos of
   the same street picture or item on one side. Every method decided after the split was tuned on the
   development half and run \emph{once} on the test half (the one exception, the choice of model, is
   explained below).
-\item \textbf{My own wardrobe} (the final test, ``D9''): one phone photo of each garment I own, taken after
-  the rules, the model and my expected result were written down, and run exactly once.
+\item \textbf{Mouhammed's wardrobe} (the final test, ``D9''): one phone photo of each garment Mouhammed owns, taken after
+  the rules, the model and our expected result were written down, and run exactly once.
 \end{enumerate}
 
 \textbf{Is a difference real?} Every number comes with a 95\% confidence interval from a bootstrap~\cite{efron} (resample
@@ -221,10 +221,10 @@ the photos 2,000 times and see how much the number moves). Comparisons between t
 photos) and resample groups of related photos together; when several methods are compared at once, the
 p-values are corrected for multiple tests (Holm~\cite{holm}).
 
-\textbf{What the test half can and cannot show.} I chose the app's model (fine-tuned with random batches, over the pretrained model and an ensemble) using
-\emph{all} 981 LookBench photos, before I froze the development/test split. So the test half is clean for
+\textbf{What the test half can and cannot show.} We chose the app's model (fine-tuned with random batches, over the pretrained model and an ensemble) using
+\emph{all} 981 LookBench photos, before we froze the development/test split. So the test half is clean for
 everything decided afterwards (the ranking bonus, the re-ranker, the baselines), but not for the choice of
-the model itself: the fine-tuned vs pretrained comparison is slightly optimistic. I checked whether this leak
+the model itself: the fine-tuned vs pretrained comparison is slightly optimistic. We checked whether this leak
 changed the choice by replaying the original rule (one fast model that beats the pretrained one on both metrics
 and ties the two-model ensembles at half the latency) on the 500 development photos alone, with the cluster
 bootstrap: it picks the same model (against the pretrained model, exact item first $+4.4$ and same-type P@5
@@ -297,12 +297,12 @@ using \emph{when the shopper marks the garment}; Section~\ref{sec:recommendation
 
 \textbf{Against the LookBench paper's models.} On the same 61,553-image corpus the paper~\cite{lookbench}
 reports Recall@1 of 55.2\% for pretrained FashionSigLIP, 60.1\% for its own open-source encoder GR-Lite,
-51.9\% for SigLIP2-B/16 and 22.4\% for CLIP-B/16. These are not directly comparable with my numbers: the
+51.9\% for SigLIP2-B/16 and 22.4\% for CLIP-B/16. These are not directly comparable with our numbers: the
 paper counts the first result as correct if it has the photo's garment category and all its annotated
-attributes, while I require the exact item, which is stricter. The same pretrained FashionSigLIP scores 0.47
-under my rule (all 981 photos) against 0.55 under the paper's. So the fine-tuned model is above the model it
+attributes, while we require the exact item, which is stricter. The same pretrained FashionSigLIP scores 0.47
+under our rule (all 981 photos) against 0.55 under the paper's. So the fine-tuned model is above the model it
 starts from, and the paper's ranking of backbones (fashion-specific models well ahead of generic CLIP) agrees
-with mine, but I cannot place DAYFIT against GR-Lite without running GR-Lite under the same rule, which I
+with ours, but we cannot place DAYFIT against GR-Lite without running GR-Lite under the same rule, which we
 did not do.
 
 \textbf{Is the comparison fair?} Every method is scored on the same 481 test photos, with the same metric
@@ -323,7 +323,7 @@ exact-item accuracy.
 \subsection{What matters for a real shopper's photo}\label{sec:whole}
 
 LookBench photos are hand-drawn crops of the garment, but the app sends the \emph{whole} photo unless the
-shopper marks the garment. That turns out to matter more than any model change I tried.
+shopper marks the garment. That turns out to matter more than any model change we tried.
 
 \begin{figure}[!htbp]
 \centering
@@ -340,7 +340,7 @@ $+9.5$ points (95\% CI $+1.9$ to $+17.7$, paired cluster bootstrap; computed aft
 results, no tuning). Against the idealised typed search it loses ($-7.9$, CI $-14.8$ to $-0.7$). So the photo
 beats a short typed search even unmarked, but only narrowly; marking the garment is what makes the gain clear.
 
-\textbf{Bad photos.} I applied fixed filters (blur, motion blur, darkness, black-and-white, coloured light) to
+\textbf{Bad photos.} We applied fixed filters (blur, motion blur, darkness, black-and-white, coloured light) to
 all 981 real crops. On blurred photos fine-tuning adds \textbf{+6 to +21 points} over the pretrained model.
 Two caveats limit this result. First, the 981 photos include the ones the model was chosen on, and on the
 clean test half alone the fine-tuning gain is not significant (below), so this is the strongest case for
@@ -365,11 +365,11 @@ augmentation).}
 On clean photos, the fine-tuning gain is small: +2.3 points on the test half, which is \emph{not}
 statistically significant ($p = 0.07$). On whole photos it is +2.5 points ($p = 0.04$).
 
-\subsection{The final test: my own wardrobe}\label{sec:d9}
+\subsection{The final test: Mouhammed's wardrobe}\label{sec:d9}
 
-I photographed every garment I own, one photo each, in one session with my phone, with no editing and no
+We photographed every garment Mouhammed owns, one photo each, in one session with one phone, with no editing and no
 crop box (83 photos: 39 t-shirts, 9 sweaters, 2 hoodies, a shirt, 14 bottoms, 6 jackets and a blazer, 4 pairs
-of shoes, 7 accessories, a wallet). Before taking any photo I wrote down the rules, froze the model and
+of shoes, 7 accessories, a wallet). Before taking any photo we wrote down the rules, froze the model and
 predicted the result: right kind of garment between 0.70 and 0.90. Each photo was labelled by hand, and a
 script checked that every label was a valid type before the single run against the 54,178-item app
 catalogue, exactly as the app is shipped. That check could not catch a wrong photo with a valid label (see
@@ -412,7 +412,7 @@ lowest-scoring photo. Green: right kind of garment; red: wrong.}
 
 \textbf{What this shows.}
 \begin{itemize}
-\item \textbf{The group score is better than I predicted, because these photos are the easy case.} A garment laid flat or on a
+\item \textbf{The group score is better than we predicted, because these photos are the easy case.} A garment laid flat or on a
   hanger looks a lot like a shop's product photo. This does not contradict the street-photo numbers: a
   shopper photographing a stranger's jacket is closer to the whole-photo result (0.68).
 \item \textbf{The type is harder than the group.} Jeans, shorts and jackets are almost always right;
@@ -422,7 +422,7 @@ lowest-scoring photo. Green: right kind of garment; red: wrong.}
   sells.
 \end{itemize}
 
-\textbf{A mistake I found after the run.} One photo, labelled as a t-shirt, turned out to be a photo of my
+\textbf{A mistake we found after the run.} One photo, labelled as a t-shirt, turned out to be a photo of a
 finger, taken by accident. The rules say nothing is dropped after seeing results, so the table keeps it.
 Without it the article-type score is 0.756 (0.816 for the app) and the group score 0.990; no conclusion
 changes.
@@ -430,13 +430,13 @@ changes.
 \subsection{What did not work}\label{sec:notwork}
 
 \begin{itemize}
-\item \textbf{A learned re-ranker.} I trained a gradient-boosted model~\cite{friedman} on 500 labelled street photos to
+\item \textbf{A learned re-ranker.} We trained a gradient-boosted model~\cite{friedman} on 500 labelled street photos to
   re-order the top 20 using nine features (similarities from three models, small-patch matching, colour,
   type agreement). It gains +2.1 points of exact-item-first, which is not significant ($p = 0.12$). Adding
   1,011 studio photos did not help. Mixing in a second model (DINOv2~\cite{dinov2}) or colour similarity did not help
   either.
 \item \textbf{The ``not sure'' message.} It was calibrated on LookBench with conformal risk control~\cite{crc}, whose similarity scores differ from
-  the app catalogue's. On my wardrobe it fired on 47\% of photos, and the results were just as good when it
+  the app catalogue's. On the wardrobe it fired on 47\% of photos, and the results were just as good when it
   fired as when it didn't (0.984 vs 0.986). In the app it is too cautious to be useful.
 \item \textbf{The ``shortlist size''} (how many items are about as similar as the best match, with a 90\%
   conformal guarantee~\cite{angelopoulos2021}) works on LookBench but is far too long in the app (median 1,552 items), so the page hides it.
@@ -459,13 +459,13 @@ wrong category, green: the exact item). The results are near-identical coats and
 
 \textbf{It only partly knows when a photo isn't clothing.} The accidental finger photo got back blazers, shirts
 and a scarf, with no ``not sure'' and no warning: the out-of-catalogue check only knows clothing the shop
-doesn't sell. \emph{Follow-up:} I added 16 zero-shot ``not clothing'' prompts (a hand, food, a phone, a plant,
+doesn't sell. \emph{Follow-up:} we added 16 zero-shot ``not clothing'' prompts (a hand, food, a phone, a plant,
 \dots) to the type model's softmax and refuse the photo when their total probability is at least $\tau$. $\tau =
 0.3$ was set on clothing photos only (false refusal at most 1\% on LookBench crops, whole photos and synthetic
-photos). The pre-registered test, run once on 29 new non-clothing photos and my 81 garments, did \emph{not} meet
+photos). The pre-registered test, run once on 29 new non-clothing photos and the 81 wardrobe garments, did \emph{not} meet
 its target: 21 of 29 refused (0.72 [0.55, 0.86], target 0.80), 1 of 81 garments wrongly refused, and the finger
 itself still not refused (0.26). All 8 misses came back as bags or accessories: the app's catalogue sells
-thousands of them, and their prompts compete with the ``not clothing'' prompts in the same softmax. I kept the
+thousands of them, and their prompts compete with the ``not clothing'' prompts in the same softmax. We kept the
 check, because it costs one wrong refusal in 81 with a one-click ``search anyway'', and did not re-tune it on
 these photos; a better check needs a fresh test set.
 
@@ -502,7 +502,7 @@ the whole system was run on, from ordinary photos to failures of the service its
 \textbf{Input} & \textbf{Expected} & \textbf{Observed} & \textbf{Evidence} \\
 \midrule
 \multicolumn{4}{l}{\emph{Ordinary}} \\
-My garments, whole photo (82) & right kind of garment in the top 5 & 0.985; group badge shown for 92\%, right every time & D9 (Section~\ref{sec:d9}) \\
+Wardrobe garments, whole photo (82) & right kind of garment in the top 5 & 0.985; group badge shown for 92\%, right every time & D9 (Section~\ref{sec:d9}) \\
 Street photo, garment marked (481) & exact item often first & first for 0.50, in the top 5 for 0.69 & test half \\
 \multicolumn{4}{l}{\emph{Difficult}} \\
 Street photo, whole (481) & worse than marked & first for 0.39; right kind in top 5 for 0.68 & test half \\
@@ -510,7 +510,7 @@ Blurred (blur radius 3 / 6) & worse; ``not sure'' should warn & first for 0.36 /
 Very dark (brightness $\times$0.15) & worse; colour badge unreliable & first for 0.39; wrong ``different colour'' badge for 27--33\% of true items & bad-photo test \\
 Garment the shop doesn't sell (wallet) & out-of-catalogue warning & warning shown; never shown on the 82 garments it sells & D9 \\
 No clothing at all (29 new photos) & refuse, offer ``search anyway'' & refused 21/29 = 0.72 [0.55, 0.86]; all 8 misses come back as bags or accessories; pre-registered target 0.80 \textbf{not met} & Finding 49 \\
-My garments (81), same check & not refused & 1/81 wrongly refused (a t-shirt read as paper) & Finding 49 \\
+Wardrobe garments (81), same check & not refused & 1/81 wrongly refused (a t-shirt read as paper) & Finding 49 \\
 Not a garment (finger) & refuse & \textbf{still not refused} (0.26 vs threshold 0.30): five garments & D9, Finding 49 \\
 \multicolumn{4}{l}{\emph{Operational}} \\
 File that is not an image & refuse with a message & HTTP 400, ``the body is not an image we can read'', shown on the page & \texttt{tests/\allowbreak test\_api.py} \\
@@ -529,7 +529,7 @@ describe built-in checks.}
 %=====================================================================
 \section{Responsible use and limitations}
 
-I looked at three risks. For each: who could be harmed, what the evidence shows, what protects against it,
+We looked at three risks. For each: who could be harmed, what the evidence shows, what protects against it,
 and what remains.
 
 \textbf{1. Privacy of the people in the photos (the most consequential risk).} \emph{Who:} the shopper, and
@@ -547,7 +547,7 @@ item, and the store, which pays for the return. \emph{Evidence:} the exact item 
 marked street photos and 0.39 of whole ones; most misses are the right kind of garment in a different design
 (Section~\ref{sec:fails}). \emph{Protection that works:} the page says ``similar items'', never ``this is your item'', and
 shows badges for what was measured; the group badge is right 95\% of the time on LookBench and was right every
-time on my wardrobe. \emph{Protection that does not work:} the ``not sure'' message, which in the app does not
+time on the wardrobe. \emph{Protection that does not work:} the ``not sure'' message, which in the app does not
 separate good from bad results (Section~\ref{sec:notwork}), and the ``not clothing'' check, which refuses only 72\% of non-clothing photos and still lets the finger
 through (Section~\ref{sec:notwork}).
 
@@ -555,7 +555,7 @@ through (Section~\ref{sec:notwork}).
 the catalogue or harder for the model. \emph{Evidence:} on the LookBench photos the exact item comes first for
 0.65 of dresses but only 0.38 of outerwear, where hundreds of near-identical coats compete; the base catalogue
 (an Indian e-commerce site, 2011--12) leans towards men's and older styles and has no wide-leg jeans, so
-women's and current styles depend mostly on the H\&M items, whose type labels are noisy (all three of my jeans
+women's and current styles depend mostly on the H\&M items, whose type labels are noisy (all three pairs of wardrobe jeans
 came back as ``trousers'' in the app). \emph{What remains:} the quality a shopper gets depends on what they
 wear and on what the store sells; a store would need to measure this on its own catalogue before launch. LookBench records no information
 about the shopper (gender, size, age), so quality could only be measured by garment group, not by who is
@@ -568,7 +568,7 @@ this demo cannot be deployed commercially with these images.
 \begin{itemize}
 \item One real-photo benchmark (LookBench), with confidence intervals of about $\pm$4--5 points, and a model
   chosen before its split was frozen (replaying the choice on the development half alone picks the same model).
-\item The app as shipped was measured only on my own wardrobe: one person, one session, mostly tops, no
+\item The app as shipped was measured only on Mouhammed's wardrobe: one person, one session, mostly tops, no
   dresses or bags, garments on a plain surface.
 \item ``Similar'' is only measured as ``same kind of garment''. Whether the top 5 actually look alike was not
   judged by people.
@@ -595,20 +595,20 @@ garment, a menu is better: it gets that right every time, the photo 0.87--0.905 
 can describe the item in the shop's own words, typed search is as good (0.49 vs 0.51, no significant
 difference). DAYFIT adds to text search and menus; it does not replace them.
 
-\textbf{When I would withdraw the recommendation.} If, on the store's own catalogue and its shoppers' photos,
+\textbf{When we would withdraw the recommendation.} If, on the store's own catalogue and its shoppers' photos,
 (a) a photo no longer finds the exact item first clearly more often than a short typed search, or (b) the
 right kind of garment drops below 0.90 even with the garment marked. Also if the store cannot recalibrate
 ``not sure'' on its own catalogue: then the message must be switched off, since a warning that fires at random
 teaches shoppers to ignore warnings.
 
-\textbf{How one finding changed the recommendation.} My first real-photo results (LookBench) used hand-drawn
-crops, but I noticed that the app sends the whole photo. \emph{Follow-up test:} I ran the same photos whole,
+\textbf{How one finding changed the recommendation.} Our first real-photo results (LookBench) used hand-drawn
+crops, but we noticed that the app sends the whole photo. \emph{Follow-up test:} we ran the same photos whole,
 once, on the test half: exact-item-first fell from 0.50 to 0.39 and the right kind of garment from 0.87 to 0.68,
-a bigger effect than any model change I tried. \emph{Effect:} the page now offers ``Mark the garment
+a bigger effect than any model change we tried. \emph{Effect:} the page now offers ``Mark the garment
 (recommended)'', the recommendation above is conditional on marking it, and automatic garment detection became
 the first extension below. The own-wardrobe test then showed the other side: a whole photo is fine when the
 garment fills the frame (0.985), so the condition is ``the garment fills the photo'', which marking it
-guarantees. The same path, from initial result to follow-up test to change, led me to keep the plain
+guarantees. The same path, from initial result to follow-up test to change, led us to keep the plain
 fine-tuned model and drop the learned re-ranker, DINOv2 fusion and colour fusion, which did not improve the
 held-out result.
 
@@ -619,7 +619,7 @@ held-out result.
 \item \textbf{A better ``is this a garment?'' check.} The zero-shot check refuses 72\% of non-clothing photos
   and misses objects that look like bags or accessories. A small classifier trained on clothing vs.\ everyday
   objects, tested on a fresh set of photos, is the next step.
-\item \textbf{Automatic garment detection.} Marking the garment is the single biggest improvement I found
+\item \textbf{Automatic garment detection.} Marking the garment is the single biggest improvement we found
   (39\% to 50\% exact-item-first). A garment detector could draw the box automatically, or offer one box per
   garment when the photo shows a whole outfit.
 \item \textbf{Training on real street-to-shop pairs.} Most misses are the right kind of garment with the
