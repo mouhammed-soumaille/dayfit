@@ -86,3 +86,7 @@ presentation/*.snm
 presentation/*.toc
 presentation/*.out
 presentation/script.md
+
+# demo: only the compressed video and its poster go to GitHub
+demo/*.mov
+demo/_frames_tmp/

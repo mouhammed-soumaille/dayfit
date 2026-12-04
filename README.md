@@ -11,6 +11,13 @@ The full write-up is in the final report, `report/final_report.pdf`.
 
 ## Start here
 
+**Demo video (29 s):** [demo/dayfit_demo.mp4](demo/dayfit_demo.mp4), the app running locally on the
+54,178-item catalogue. 0:00 upload a phone photo of a t-shirt (from Mouhammed's wardrobe, not in the catalogue);
+0:12 the top 5 for the whole photo, all t-shirts in close blues, with type and colour badges and the search time;
+0:15 the garment marked with the crop sliders, and the results update.
+
+[![Demo: a phone photo of a t-shirt and the app's top 5](demo/dayfit_demo_poster.jpg)](demo/dayfit_demo.mp4)
+
 - **Who has the problem:** an online shopper who saw a garment but can't describe it well enough for a shop's
   search box. DAYFIT lets them search the shop's catalogue with the photo instead.
 - **Check the main result yourself (seconds, no data, model or GPU):**
@@ -46,7 +53,7 @@ The full write-up is in the final report, `report/final_report.pdf`.
 | 7. Failure analysis | "Where it fails" below; Findings 16, 17, 31, 49; `report/figures/fig10_*` |
 | 8. Approved constraint | Bad photos and the operating limit (F40, "The app's real setting" below); latency (F45, F47) |
 | 9. Responsible ML | Report §8; "Privacy" below; `tests/test_api_fresh_clone.py` |
-| 10. Working application | "Run it" below; `report/figures/demo_*.png`, `fig12_app_screenshot.png` |
+| 10. Working application | Demo video (`demo/dayfit_demo.mp4`, top of "Start here"); "Run it" below; `report/figures/demo_*.png`, `fig12_app_screenshot.png` |
 | 11. End-to-end reliability | "Reliability" below; Findings 49, 50; `serving/recovery_check.py` |
 | 12. Recommendation and depth | "Recommendation" below; the trace whole photo (F37) -> crop box on the page -> conditional recommendation |
 | 13. Independent reproduction | `check_headline`; "Reproduce" below; `report/results_log.md` (51+ findings, plans written before runs) |
