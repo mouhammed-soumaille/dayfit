@@ -612,7 +612,7 @@ catalogue only). Pretrained models: Marqo FashionSigLIP, FashionCLIP and DINOv2.
 
 ## Contributions
 
-Me and wassim designed every experiment and
+We designed every experiment and
 made every decision. Claude (an AI assistant) helped write the code, which we
 reviewed and helped
 format tables, find references and edit the report.
